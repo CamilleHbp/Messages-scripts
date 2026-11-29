@@ -1,5 +1,22 @@
 # TODO
 
+## A three-line description on Categories & rules (2026-11-29)
+
+The page ended on the same one-line subtitle the Inbox row already showed, so
+it never said what a rule actually does. Its footer now explains that rules run
+before automatic sorting and that saving or deleting one re-files matching
+chats immediately. The copy is capped to fit three lines; on `emulator-5556`
+it renders as two lines, 106px tall. The string ships in all 13 locales.
+
+- JUnit: `SettingsFooterStringsTest` pins the copy length, locale parity and
+  that the footer is not a copy of the row subtitle; the full
+  `:app:testDebugUnitTest` suite passes.
+- `scripts/test-482-rule-sections.sh` 21/0, red-green verified: before the
+  change `18 passed / 3 failed` (subtitle used as the footer, no detailed text,
+  no measurable note). The script now seeds its own rule so the match-kind
+  assertion does not depend on leftovers from an earlier run, and deletes it
+  on exit.
+
 ## The categories switch and sub-page footers (2026-11-29)
 
 `Show categories` sat at the top of Inbox settings, above the page it really
