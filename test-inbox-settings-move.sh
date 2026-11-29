@@ -24,7 +24,8 @@ SWIPE=$(res_string settings_swipe_actions_title)
 LEFT=$(res_string swipe_left_title)
 RIGHT=$(res_string swipe_right_title)
 ARCHIVE=$(res_string access_archive)
-for label in "$DELIVERY" "$INBOX" "$SWIPE" "$LEFT" "$RIGHT" "$ARCHIVE"; do
+FOOTER=$(res_string settings_inbox_footer)
+for label in "$DELIVERY" "$INBOX" "$SWIPE" "$LEFT" "$RIGHT" "$ARCHIVE" "$FOOTER"; do
     [ -n "$label" ] || { echo "env.sh: a required string is missing"; exit 1; }
 done
 
@@ -118,6 +119,11 @@ if wait_layout_has "$LEFT" 4 && wait_layout_has "$RIGHT" 4; then
     pass "the page offers '$LEFT' and '$RIGHT'"
 else
     fail "the page is missing a direction row"
+fi
+if scroll_to_layout "$FOOTER" >/dev/null 2>&1 && wait_layout_has "$FOOTER" 3; then
+    pass "the page explains that the choices apply to the Messages list"
+else
+    fail "the page has no Messages-list scope note"
 fi
 
 info "5. A choice on that page still reaches the store"

@@ -1,5 +1,23 @@
 # TODO
 
+## The categories switch and sub-page footers (2026-11-29)
+
+`Show categories` sat at the top of Inbox settings, above the page it really
+controls. It now sits at the top of `Categories & rules` in its own card, and
+the settings search sends a result for it to that page instead of to Inbox
+settings. The Swipe actions page closes with the same Messages-list scope note
+as Inbox settings. The MMS support footer now starts at the card edge, like
+the Inbox note, instead of lining up with the carrier row text.
+
+- JUnit: `InboxCategoriesControlTest`, `SettingsSearchNewUiTest`,
+  `SwipeActionsFooterTest`, `MmsSupportFooterAlignmentTest` and the updated
+  `MmsDisabledComposerTest`; the full `:app:testDebugUnitTest` suite passes.
+- `scripts/test-inbox-categories-control.sh` 8/0,
+  `test-inbox-settings-move.sh` 7/0, `test-mms-support-card.sh` 7/0 and
+  `test-advanced-settings-search.sh` 7/0 on `emulator-5556`. Red-green verified:
+  before the fix the switch was still on Inbox settings, the Swipe page had no
+  scope note, and the MMS footer x matched the row text x.
+
 ## Contact card actions sit in one left-to-right row (2026-11-29)
 
 The dialog for a saved contact card stacked its three buttons vertically:

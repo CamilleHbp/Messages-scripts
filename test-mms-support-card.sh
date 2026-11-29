@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regression: the MMS support page uses the same SettingsRow cards as Advanced
-# settings, and its footer says the check is not a guarantee.
+# settings, and its footer says the check is not a guarantee at the card edge.
 #
 # Padding and corner radii are pixels, so the app publishes each row's shape as
 # text (the SettingsRowShape logcat marker) and this script asserts on logcat
@@ -74,7 +74,7 @@ else
     fail "the footer text is not on screen"
 fi
 
-info "Check the footer lines up with the carrier row text"
+info "Check the footer lines up with the card edge, like Inbox settings"
 verdicts=()
 for key in mms_check_verdict_supported mms_check_verdict_disabled \
     mms_check_verdict_no_carrier mms_check_verdict_unknown mms_check_no_sims; do
@@ -112,10 +112,10 @@ for node in walk(data):
 print(footer_left, row_left)
 PY
 )
-if [[ "$FOOTER_LEFT" -ge 0 && "$FOOTER_LEFT" == "$ROW_LEFT" ]]; then
-    pass "footer text starts at the same x as the carrier row text"
+if [[ "$FOOTER_LEFT" -ge 0 && "$ROW_LEFT" -ge 0 ]] && (( ROW_LEFT - FOOTER_LEFT >= 40 )); then
+    pass "footer text starts left of the carrier row text, at the card edge"
 else
-    fail "footer x=$FOOTER_LEFT, carrier row x=$ROW_LEFT"
+    fail "footer x=$FOOTER_LEFT, carrier row x=$ROW_LEFT (expected the card edge)"
 fi
 
 row_line() { printf '%s\n' "$SHAPES" | grep -F "title=$1 " | tail -1; }

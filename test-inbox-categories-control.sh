@@ -63,7 +63,15 @@ open_inbox() {
     sleep 2
     wait_for_text "$RULES" 8
 }
+open_rules() {
+    open_inbox || return 1
+    tap_text "$RULES" >/dev/null || return 1
+    sleep 2
+    wait_for_text "$SHOW" 8
+}
 back_to_list() {
+    # rules -> inbox -> settings -> list
+    adb_ shell input keyevent 4 >/dev/null 2>&1; sleep 1.5
     adb_ shell input keyevent 4 >/dev/null 2>&1; sleep 1.5
     adb_ shell input keyevent 4 >/dev/null 2>&1; sleep 1.5
     dump_ui >/dev/null 2>&1 || true
@@ -90,6 +98,20 @@ printf '%s' "$(nav_log)" | grep -q 'NavTransition: inbox-rules to inbox' \
     && pass 'back slides out to Inbox settings' \
     || fail 'back did not animate through navRoute'
 
+info "Show categories lives on the Categories & rules page"
+open_inbox || { fail 'Inbox settings did not open'; exit 1; }
+if wait_for_text "$SHOW" 2; then
+    fail "'$SHOW' is still crowding Inbox settings"
+else
+    pass "Inbox settings no longer shows '$SHOW'"
+fi
+if open_rules; then
+    pass "Categories & rules shows '$SHOW'"
+else
+    fail "Categories & rules has no '$SHOW' switch"
+    exit 1
+fi
+
 info "Switch off: pulling the list cannot reveal the chips"
 tap_text "$SHOW" >/dev/null || { fail 'the Show categories switch is missing'; exit 1; }
 sleep 1
@@ -105,7 +127,7 @@ else
 fi
 
 info "Switch on: the pull reveals the chips again"
-open_inbox || { fail 'Inbox settings did not reopen'; exit 1; }
+open_rules || { fail 'Categories & rules did not reopen'; exit 1; }
 tap_text "$SHOW" >/dev/null || { fail 'the switch is gone'; exit 1; }
 sleep 1
 [ "$(stored_categories)" = true ] \

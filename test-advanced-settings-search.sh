@@ -20,7 +20,9 @@ CALENDAR=$(res_string settings_calendar_title)
 NOTIF=$(res_string settings_notif_title)
 GENERAL=$(res_string settings_general_title)
 NONE=$(res_string settings_search_none)
-for label in "$ADV" "$LINKS" "$INBOX" "$SEARCH" "$CALENDAR" "$NOTIF" "$GENERAL" "$NONE"; do
+SHOW=$(res_string settings_inbox_categories_title)
+RULES=$(res_string settings_inbox_rules_title)
+for label in "$ADV" "$LINKS" "$INBOX" "$SEARCH" "$CALENDAR" "$NOTIF" "$GENERAL" "$NONE" "$SHOW" "$RULES"; do
     [ -n "$label" ] || { printf 'env.sh: a required string is missing\n'; exit 1; }
 done
 
@@ -83,6 +85,25 @@ if wait_for_text "$INBOX" 6 && grep -qF "text=\"$CALENDAR\"" "$TMP/ui.xml"; then
     pass 'the Calendar row is visible on Inbox settings'
 else
     fail 'the search did not land on the Calendar row'
+fi
+
+info "The moved categories switch is searched on its new page"
+start_search || { fail 'Advanced search did not reopen'; exit 1; }
+type_text "$SHOW"
+sleep 2
+dump_ui >/dev/null 2>&1 || true
+if grep -qF "text=\"$RULES\"" "$TMP/ui.xml"; then
+    pass "the result says it opens '$RULES'"
+else
+    fail "the result does not name '$RULES'"
+fi
+tap_text "$SHOW" >/dev/null || { fail 'the result is not tappable'; exit 1; }
+sleep 3
+dump_ui >/dev/null 2>&1 || true
+if wait_for_text "$RULES" 6 && grep -qF "text=\"$SHOW\"" "$TMP/ui.xml"; then
+    pass "the switch is visible on the rules page"
+else
+    fail "the search did not land on the moved switch"
 fi
 
 info "A repeated label stays two separate results with screen names"
