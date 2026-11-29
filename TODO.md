@@ -1,5 +1,23 @@
 # TODO
 
+## Contact card actions sit in one left-to-right row (2026-11-29)
+
+The dialog for a saved contact card stacked its three buttons vertically:
+Add to contacts, Save contact, Cancel from top to bottom. The actions now
+share one row at the bottom of the dialog, ordered Cancel, Save contact, Add
+to contacts from the left.
+
+- `ContactCardDialog` lays the buttons out in a `Row`, keeps 48dp targets and
+  trims each button's horizontal padding so all three fit a compact dialog.
+- JUnit: `ContactCardWiringTest.theCardActionsReadCancelSaveAddLeftToRight`
+  pins the row and the resource order; the full `:app:testDebugUnitTest` suite
+  passes.
+- `scripts/test-contact-card.sh` now reads the rendered bounds of the three
+  labels and requires one horizontal row in that order. Red-green verified on
+  `emulator-5556`: before the fix `9 passed / 1 failed` (the three buttons were
+  126px apart vertically), after it `10 passed / 0 failed`. The save and add
+  actions were still exercised and passed in both runs.
+
 > Moved from the Messages app repo (2026-09-13). This is the project's
 > task/tracking history — issues, verification notes, and the regression
 > scripts that test them (all in this repo). Hand this file + `AGENTS.md`

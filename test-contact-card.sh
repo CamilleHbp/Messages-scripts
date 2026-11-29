@@ -6,7 +6,8 @@
 #   * the tray lists a Contact tile and it opens the system contact picker,
 #   * picking someone stores the message as a contact card (a .vcf attachment),
 #     not as text with the vCard pasted into the body,
-#   * the chat draws it as a card — the name and number, not BEGIN:VCARD.
+#   * the chat draws it as a card — the name and number, not BEGIN:VCARD,
+#   * the card's actions sit in one row: Cancel, Save contact, Add to contacts.
 #
 # A vCard pasted into the body is what a text message carries: the receiving
 # phone shows the properties, not a contact. Only the attachment form is a card.
@@ -212,6 +213,7 @@ PY
 )
 add_label=$(res_string chat_add_to_contacts)
 save_label=$(res_string chat_save_contact)
+cancel_label=$(res_string common_cancel)
 if [ -z "$card" ]; then
     bad "no contact card on screen to tap"
 else
@@ -224,6 +226,42 @@ else
     elif grep -q "text=\"$add_label\"" "$TMP/ui.decoded.xml" &&
        grep -q "text=\"$save_label\"" "$TMP/ui.decoded.xml"; then
         ok "tapping the card offers '$add_label' and '$save_label'"
+        # The dialog used to stack the actions, with the two saves above Cancel.
+        # Read the rendered bounds, not the source: the row is what a finger sees.
+        order=$(python3 - "$TMP/ui.decoded.xml" "$cancel_label" "$save_label" "$add_label" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+
+path, cancel, save, add = sys.argv[1:5]
+labels = (cancel, save, add)
+boxes = {label: [] for label in labels}
+for node in ET.parse(path).getroot().iter("node"):
+    label = node.get("text") or node.get("content-desc")
+    if label in boxes:
+        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+        if bounds:
+            x1, y1, x2, y2 = map(int, bounds.groups())
+            boxes[label].append(((x1 + x2) // 2, (y1 + y2) // 2))
+
+for c in boxes[cancel]:
+    for s in boxes[save]:
+        for a in boxes[add]:
+            if abs(c[1] - s[1]) > 40 or abs(a[1] - s[1]) > 40:
+                continue
+            if c[0] < s[0] < a[0]:
+                print(f"ok: Cancel x={c[0]}, Save x={s[0]}, Add x={a[0]} on y={s[1]}")
+                sys.exit(0)
+            print(f"order: Cancel x={c[0]}, Save x={s[0]}, Add x={a[0]} on y={s[1]}")
+            sys.exit(1)
+print("row: " + ", ".join(
+    f"{name}={boxes[label]}" for name, label in zip(("Cancel", "Save", "Add"), labels)
+))
+sys.exit(1)
+PY
+)
+        case "$order" in
+            ok:*) ok "the card actions run Cancel, Save contact, Add to contacts from left to right" ;;
+            *) bad "the card actions are not in one left-to-right row ($order)" ;;
+        esac
     else
         bad "the card opened no dialog (a card you cannot keep is only decoration)"
     fi
