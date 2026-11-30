@@ -1,5 +1,43 @@
 # TODO
 
+## The Emoji button switch moved to Inbox settings (2026-11-30)
+
+The Emoji button switch sat in Advanced settings even though it controls the
+chat composer next to the inbox controls. It now lives in Inbox settings in
+both the redesigned and legacy trees, and settings search sends its result to
+Inbox settings. The MMS support row no longer shows the "Check each SIM for
+MMS" subtitle in either tree.
+
+- JUnit: `EmojiButtonPlacementTest` pins the switch location in both trees and
+  the search route; `LegacyMmsSupportRowTest` pins the missing subtitle. The
+  full `:app:testDebugUnitTest` suite passes.
+- `scripts/test-emoji-toggle.sh` now opens Inbox settings instead of Advanced,
+  checks the dual-SIM composer behaviour, and asserts that MMS support has no
+  carrier-check description.
+
+## The draft fills the empty emoji slot (2026-11-29)
+
+With MMS off and the Emoji button setting off, the composer still reserved the
+48dp leading slot for a button that was not drawn, so the Message hint sat
+126px in from the pill edge. The slot is now composed only when the attach
+button or the emoji button is present; with both gone a 12dp spacer gives the
+draft a wider inset than the trailing 8dp spacer, and the draft uses the freed
+space.
+
+- JUnit: `MmsDisabledComposerTest.theDraftTakesTheEmptyEmojiSlotWhenBothButtonsAreGone`
+  pins the condition; the full `:app:testDebugUnitTest` suite passes.
+- `scripts/test-emoji-setting-with-mms-off.sh` now measures the draft and pill
+  bounds and requires a 24-48px left inset against a 10-40px right inset.
+  Red-green verified on `emulator-5556`: at the previous 8dp spacer it was
+  `6 passed / 1 failed` (21px on each side), at 12dp `7 passed / 0 failed`
+  (32px left, 21px right).
+- `scripts/test-composer-dot.sh` 4/0 and `test-composer-swap.sh` 13/0 after
+  restoring the test prefs to MMS-on; both exercise the still-present attach
+  path.
+- `./gradlew assembleRelease` produced `app-release-unsigned.apk`: the
+  keystore is present, but `KEYSTORE_PASSWORD` / `KEY_PASSWORD` were not set in
+  this shell, so Gradle took its unsigned path.
+
 ## A three-line description on Categories & rules (2026-11-29)
 
 The page ended on the same one-line subtitle the Inbox row already showed, so
@@ -164,6 +202,7 @@ the old search field and showed up as extra query characters on return.
 - Verified: `:app:testDebugUnitTest` 1742 tests, 0 failures;
   `test-chat-search-highlight.sh` 5/0 and `test-in-chat-search.sh` 8/0.
 
+||||||| Stash base
 ## MMS support card matches Advanced settings (2026-11-27)
 
 The MMS support page drew its switch and carrier verdicts as a custom
