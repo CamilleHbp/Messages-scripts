@@ -21,8 +21,8 @@ contact on entry:
 - **Add group name**: Next no longer opens the chat directly. It shows Google
   Messages' naming step — overlapping member avatars, "Group name (optional)",
   "Only you can see this group name" and a Done pill. The field has Google
-  Messages' clear control and its "100 characters remaining" note, and the
-  name is capped at 100 characters. Done saves the name (or keeps the
+  Messages' clear control and its counter, which stays blank until something is
+  typed and then reads "7/100"; the name is capped at 100 characters. Done saves the name (or keeps the
   generated one) and opens the chat; Back does the same so a created thread is
   never stranded.
 - **Search states**: New conversation hides Create group while typing, its
