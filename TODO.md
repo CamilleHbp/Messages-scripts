@@ -1,5 +1,134 @@
 # TODO
 
+## Image loads: contact thumbnails and an MMS part cache (2026-12-02)
+
+Reported: avatars and MMS pictures take a visible moment to load, unlike other
+apps. The app had no `SingletonImageLoader.Factory`: Coil's default loader
+cached only network responses on disk, and both image sources here are
+provider-backed `content://` URIs. Coil's `ContentUriFetcher` does not write to
+the disk cache, so every cold start and every memory-cache eviction re-read and
+re-decoded:
+
+- a contact's **full-size** `photo_uri` (`contacts/<id>/photo`) for a 40dp
+  avatar, re-encoded by the Contacts provider on each open;
+- `content://mms/part/<id>`, re-read from the system MMS provider each time.
+
+New `data/MessageImageFetcher.kt`, registered from
+`MessagesApplication.newImageLoader`:
+
+- **contact photos** are fetched with
+  `ContactsContract.Contacts.openContactPhotoInputStream(..., preferHighRes = false)`
+  (the provider's thumbnail stream), falling back to the photo stream if a
+  provider only serves the full one;
+- **MMS parts** are copied once into `cache/image_source/mms_part_<id>` (temp
+  file + rename, pruned to 64 MB oldest-first) and served from disk afterwards;
+- the loader now has explicit 25% memory and 2% disk caches as well.
+
+Every path logs `ImageFetch` (`kind=mms part=… cached=… ms=…`,
+`kind=contact source=thumbnail|photo ms=…`), so the regression needs no
+screenshot.
+
+Measurements on `emulator-5556`: contact thumbnails 6–31 ms; MMS part first
+open 35 ms (`cached=false`), second cold open 0 ms (`cached=true`).
+
+Tests:
+- `MessageImageFetcherTest` pins the two URI patterns (and the ones that must
+  fall through to Coil), the per-part cache file and the oldest-first prune.
+  Full `:app:testDebugUnitTest` green.
+- `scripts/test-image-cache.sh` seeds a real `part` row in the telephony
+  provider plus a picture message, then asserts: first open `cached=false` with
+  the bytes in the app cache, second cold open `cached=true`, and a New Chat
+  avatar loaded via `source=thumbnail`. Red-green: pre-fix **2 passed /
+  4 failed**, post-fix **6 passed / 0 failed** (run twice).
+
+## Compose Material 3 1.5.0 / Compose 1.13 upgrade (2026-12-02)
+
+The blog post (`m3.material.io/blog/compose-material-3-is-stable`) announces
+Material 3 1.5.0 stable with the Expressive APIs and Compose 1.13. The app was
+on material3 1.3.2 / Compose 1.9.0 (BOM 2025.06.01), so the stable APIs are now
+in use:
+
+- **Versions:** Compose BOM `2026.11.01` (material3 1.5.0, Compose UI/runtime
+  1.13.0); `compileSdk = 37`, `compileSdkMinor = 2` in `app` and `mms`. The new
+  AARs carry `minCompileSdk=37` / `minCompileMinorSdk=1`, and AGP 9.5.3 already
+  meets their `minAndroidGradlePluginVersion=9.1.0`. Kotlin stays 2.2.20 — that
+  is the stdlib the new Compose is built against.
+- **Expressive theme:** `Theme.kt` now uses `MaterialExpressiveTheme` with
+  `MotionScheme.expressive()`; with Reduce motion on it switches to
+  `MotionScheme.standard()`. The choice is logged as
+  `ThemeMotion: scheme=expressive|standard`.
+- **Wavy progress:** the initial-sync bar is `LinearWavyProgressIndicator` and
+  the backup spinner is `CircularWavyProgressIndicator` (the stable 1.5.0
+  replacements, not the old linear/circular indicators).
+- **RTL:** the Undo glyph in Trash and Spam & Blocked is now
+  `Icons.AutoMirrored.Rounded.Undo`, so it mirrors in Persian/Arabic. The
+  non-mirrored `Icons.Rounded.Undo` is deprecated in icons 1.7.8.
+
+Tests:
+- `ExpressiveUpgradeWiringTest` pins the BOM, both modules' compileSdk,
+  `MaterialExpressiveTheme` + both motion schemes, the two wavy indicators and
+  the mirrored Undo glyph. Full `:app:testDebugUnitTest` green.
+- `scripts/test-expressive-theme.sh` (4 checks) drives the theme log: launch →
+  `expressive`, enable Accessibility mode → Reduce motion → `standard`, turn it
+  back → `expressive`, reopen settings. Red-green on `emulator-5556`: on the
+  pre-upgrade APK **1 passed / 3 failed** (`ThemeMotion` absent), after the
+  upgrade **4 passed / 0 failed**. The script restores `a11y_enabled` and
+  `a11y_reduce_motion` to false.
+
+Watch item: the first launch immediately after `adb install -r` crashed once
+with `SIGSEGV` on an ART **JIT thread pool worker** (API 29, swangle). It did
+not reproduce on later launches, and the signal is in ART's JIT, not app code,
+so it looks like the emulator/ART flakiness the AVD is known for — but a
+first-launch crash after an update is user-visible, so re-check it on a cold
+`pm clear` before release.
+
+Deliberately not adopted: split buttons, button groups, floating toolbars,
+segmented list items and the shape-morphing toggles. They are new *affordances*
+and would change the Google-Messages-matching surface, so they need a product
+decision rather than a dependency bump.
+
+## #596: Settings → Notifications opens the app's own page (2026-12-01)
+
+The redesigned Settings screen's Notifications row called
+`openSystemNotificationSettings`, so it left the app for `com.android.settings`.
+Next to every other row, which opens a redesigned in-app page, that read as
+"some settings are in the new UI, some in the old UI" (#596). Advanced settings
+already routed to the app's `NotificationSettingsScreen`; General settings now
+does too, and the page keeps its **Manage in system settings** row for the
+channels Android owns.
+
+Back returns to the screen the page was opened from (General or Advanced) via a
+`notifSettingsBack` route state, instead of always landing on Advanced.
+
+- JUnit: `NotificationsRouteWiringTest` pins the callback, the removed
+  `ACTION_APP_NOTIFICATION_SETTINGS` jump, the retained system-channel row, and
+  both Back targets. Full `:app:testDebugUnitTest` suite passes.
+- `scripts/test-596-settings-notifications.sh` (5 checks) opens General
+  settings, taps Notifications, and asserts the focused package is still
+  `com.anindra.messages` and the in-app page is showing; then Back; then the
+  same from Advanced. Red-green on `emulator-5556`: pre-fix **3 passed /
+  2 failed** (`Notifications left the app for 'com.android.settings'`, in-app
+  page absent), post-fix **5 passed / 0 failed**.
+
+### The badge half of #596 is the launcher, verified against Google Messages
+
+The report also says the launcher badge shows only the newest message's count
+and then disappears. Reproduced on the AOSP 10 comparison image with Launcher3
+(`emulator-5556`), and the app-side numbers were correct every time:
+
+| Step | Our app | Google Messages |
+|---|---|---|
+| Three senders, 2+3+1 unread | notifications `number=2,3,1`; launcher reads "has 6 notifications" | notifications `number=2,3,1`; same "has 6" |
+| Open the app, go Home | badge still 5 (after 2+3) | badge unchanged |
+| One new message after that | badge 5 → 6, adds only the new conversation's 1 | badge unchanged |
+
+So the badge is the launcher summing each live notification's `number`, exactly
+like Google Messages. A launcher that renders only the newest notification's
+number (or clears numbers when the shade is opened) produces the reporter's
+"2" and the disappearance; there is no app-side count to fix. Any future
+workaround (a group summary, a total on every notification) changes the
+notification model and needs a product decision, not a bug fix.
+
 ## The Emoji button switch moved to Inbox settings (2026-11-30)
 
 The Emoji button switch sat in Advanced settings even though it controls the
