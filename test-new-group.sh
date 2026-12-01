@@ -30,6 +30,8 @@ cleanup() {
 trap cleanup EXIT
 
 adb_ root >/dev/null 2>&1; adb_ wait-for-device; sleep 1
+adb_ shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+adb_ shell wm dismiss-keyguard >/dev/null 2>&1
 
 # The typed query and the suggestion can carry the same text; the field is the
 # top node, so pick the lowest match (the suggestion row).
