@@ -34,7 +34,11 @@ contact on entry:
   ("T" finds "Prize Team"/"T1", not "Dr. Patel Clinic"), and a typed number
   reads "Send to 555-1239" with the typed digits underneath. New group hides its list until something is typed and shows the
   list only for the query; one chip already says "Anyone else?". Short codes
-  paint as "Mobile 198", not Google's stored "1 98".
+  paint as "Mobile 198", not Google's stored "1 98". Rows sit 2dp apart on a
+  14dp white card, a picked row fills with Google Messages' #CBDBF2 band and a
+  20dp check, and rows read 72dp tall with a 20dp hit for the check.
+- **Avatars** on both start-chat screens show the contact's initial (P, T, A),
+  as Google Messages does, while a raw number keeps the silhouette.
 - `Repository.createGroup(addresses)` builds the thread from scratch (the first
   address is primary, everyone a recipient) and leaves any existing 1:1 with
   that person alone. `AppViewModel.createGroup` opens the new thread.
