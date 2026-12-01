@@ -1,5 +1,18 @@
 # TODO
 
+## vCard card: short labels and the selected ink (2026-12-02)
+
+Two follow-ups on the contact card bubble and dialog:
+
+- The card's actions are now **Save** and **Add** in every locale, instead of
+  "Save contact" and "Add to contacts", so the three actions fit one row
+  without wrapping.
+- A selected card painted `selectedBubble` behind text that kept
+  `onPrimaryContainer`, which put dark navy ink on the selection blue. The name
+  and number now switch to `onSelectedBubble` with the background, matching a
+  selected text bubble. `ContactCardColourTest` pins both lines and the
+  unselected pair; `test-contact-card.sh` stays 10/0.
+
 ## Image loads: contact thumbnails and an MMS part cache (2026-12-02)
 
 Reported: avatars and MMS pictures take a visible moment to load, unlike other
@@ -24,6 +37,16 @@ New `data/MessageImageFetcher.kt`, registered from
   file + rename, pruned to 64 MB oldest-first) and served from disk afterwards;
 - the loader now has explicit 25% memory and 2% disk caches as well.
 
+The follow-up report ("still a slight delay on the main screen") was the
+**lookup**, not the fetch: every cold start re-ran a Contacts `phone_lookup`
+per visible row, and only then did Coil start. `ContactPhotoStore` now persists
+`uri|photoId|at` per address for six hours and `PersonAvatar` seeds its state
+from it, so the image request starts on the first frame. Contact thumbnails are
+also copied to `cache/image_source/contact_<id>_<photoId>`, so a restart reads
+the avatar from disk instead of the provider. Contacts changes clear both
+(`invalidateContactNames` -> `ContactPhotoStore.invalidate`), and the photo id
+in the key means an edited picture is never served from the old entry.
+
 Every path logs `ImageFetch` (`kind=mms part=… cached=… ms=…`,
 `kind=contact source=thumbnail|photo ms=…`), so the regression needs no
 screenshot.
@@ -37,9 +60,12 @@ Tests:
   Full `:app:testDebugUnitTest` green.
 - `scripts/test-image-cache.sh` seeds a real `part` row in the telephony
   provider plus a picture message, then asserts: first open `cached=false` with
-  the bytes in the app cache, second cold open `cached=true`, and a New Chat
-  avatar loaded via `source=thumbnail`. Red-green: pre-fix **2 passed /
-  4 failed**, post-fix **6 passed / 0 failed** (run twice).
+  the bytes in the app cache, second cold open `cached=true`, contact
+  thumbnails fetched on the first New Chat open, the photo-URI store written,
+  and a restart served from the avatar disk cache. Red-green: pre-fix
+  **2 passed / 4 failed**, post-fix **8 passed / 0 failed**.
+- `ContactPhotoStoreTest` pins the encoded value (URI, photo id, negative
+  entry); `MessageImageFetcherTest` pins the per-contact cache file name.
 
 ## Compose Material 3 1.5.0 / Compose 1.13 upgrade (2026-12-02)
 
@@ -163,9 +189,8 @@ the Inbox note, instead of lining up with the carrier row text.
 ## Contact card actions sit in one left-to-right row (2026-11-29)
 
 The dialog for a saved contact card stacked its three buttons vertically:
-Add to contacts, Save contact, Cancel from top to bottom. The actions now
-share one row at the bottom of the dialog, ordered Cancel, Save contact, Add
-to contacts from the left.
+Add, Save, Cancel from top to bottom. The actions now share one row at the
+bottom of the dialog, ordered Cancel, Save, Add from the left.
 
 - `ContactCardDialog` lays the buttons out in a `Row`, keeps 48dp targets and
   trims each button's horizontal padding so all three fit a compact dialog.

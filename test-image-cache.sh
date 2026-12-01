@@ -120,19 +120,47 @@ else
     fail 'the second load still went to the provider'
 fi
 
-info "Avatars use the contact thumbnail stream"
+info "Avatars use the thumbnail stream and survive a restart"
 adb_ shell am force-stop "$PKG" >/dev/null 2>&1
-adb_ shell logcat -c >/dev/null 2>&1
+adb_ shell "run-as '$PKG' rm -rf cache/image_source/contact_*" >/dev/null 2>&1 || true
+adb_ shell "run-as '$PKG' rm -f shared_prefs/messages_contact_photos.xml" >/dev/null 2>&1 || true
+adb_ logcat -b main -c >/dev/null 2>&1 || true
 adb_ shell am start -n "$ACT" >/dev/null 2>&1
 sleep 4
 dump_ui >/dev/null 2>&1 || true
-if tap_text "$START" >/dev/null 2>&1; then
-    sleep 3
-fi
-if await_line "kind=contact source=thumbnail"; then
-    pass 'contact photos are fetched from the thumbnail stream'
+tap_text "$START" >/dev/null 2>&1 || true
+sleep 3
+if await_line "kind=contact cached=false"; then
+    pass 'the first open reads contact thumbnails from the provider'
 else
     fail 'no contact avatar went through the thumbnail fetcher'
+fi
+if [ "$(adb_ shell "run-as '$PKG' stat -c %s shared_prefs/messages_contact_photos.xml 2>/dev/null" | tr -d '\r')" -gt 0 ] 2>/dev/null; then
+    pass 'the resolved photo URIs were persisted'
+else
+    fail 'the photo URI store was not written'
+fi
+
+info "The next cold start serves avatars from the disk cache"
+cold_open_avatars() {
+    adb_ shell am force-stop "$PKG" >/dev/null 2>&1
+    sleep 1
+    adb_ logcat -b main -c >/dev/null 2>&1 || true
+    adb_ shell am start -n "$ACT" >/dev/null 2>&1
+    sleep 4
+    dump_ui >/dev/null 2>&1 || true
+    tap_text "$START" >/dev/null 2>&1 || true
+    sleep 3
+}
+cold_open_avatars
+if ! await_line "kind=contact cached=true"; then
+    cold_open_avatars
+    await_line "kind=contact cached=true"
+fi
+if log_image_fetch | grep -q "kind=contact cached=true"; then
+    pass 'contact avatars came from the disk cache after a restart'
+else
+    fail 'avatars still hit the provider after a restart'
 fi
 
 printf '\n--- %d passed, %d failed ---\n' "$PASS" "$FAIL"

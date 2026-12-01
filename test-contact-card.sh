@@ -259,7 +259,7 @@ sys.exit(1)
 PY
 )
         case "$order" in
-            ok:*) ok "the card actions run Cancel, Save contact, Add to contacts from left to right" ;;
+            ok:*) ok "the card actions run Cancel, Save, Add from left to right" ;;
             *) bad "the card actions are not in one left-to-right row ($order)" ;;
         esac
     else
@@ -302,7 +302,7 @@ if [ -n "$add" ]; then
     focus=$(adb_ shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
     case "$focus" in
         *com.android.contacts*) ok "the contacts app opened to add the card" ;;
-        *) bad "no contacts app after Add to contacts (focus: ${focus##*u0 })" ;;
+        *) bad "no contacts app after Add (focus: ${focus##*u0 })" ;;
     esac
     # The AVD has no account, so Back lands on the contacts app's account
     # screen: close it outright or the next run starts behind it.
