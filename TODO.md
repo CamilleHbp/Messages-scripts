@@ -7,7 +7,8 @@ contact on entry:
 
 - **New conversation**: a white rounded "To:" field with the hint
   "Type name, phone number, or email", and a full-width light-blue
-  **Create group** pill under it. The contact list only appears when something
+  **Create group** pill under it (40dp tall, 12dp inset, both matching the live
+  app's 392..496px band). The contact list only appears when something
   is typed; a typed number offers "Send to" as the first row. Tapping a person
   starts a 1:1.
 - **New group conversation**: the same To field in plural form ("Type names,
@@ -18,6 +19,8 @@ contact on entry:
   "Anyone else?", the title becomes "New group MMS", and a blue **Next →** pill
   appears at the bottom-right. It creates the thread and opens it — no
   Chat/Group toggle, no long-press.
+  While typing, the matched word start is painted in the accent colour, and a
+  typed number offers "Send to 555-1239" with the typed digits underneath.
 - **Add group name**: Next no longer opens the chat directly. It shows Google
   Messages' naming step — overlapping member avatars, "Group name (optional)",
   "Only you can see this group name" and a Done pill. The field has Google
@@ -26,9 +29,10 @@ contact on entry:
   generated one) and opens the chat; Back does the same so a created thread is
   never stranded.
 - **Search states**: New conversation hides Create group while typing, its
-  results are one rounded card with dividers and "Mobile +number" subtitles,
-  and matching is on a word start ("T" finds "Prize Team"/"T1", not "Dr. Patel
-  Clinic"). New group hides its list until something is typed and shows the
+  results are rows separated by a 2dp gap of the page colour with "Mobile
+  +number" subtitles, the matched word start is painted in the accent colour
+  ("T" finds "Prize Team"/"T1", not "Dr. Patel Clinic"), and a typed number
+  reads "Send to 555-1239" with the typed digits underneath. New group hides its list until something is typed and shows the
   list only for the query; one chip already says "Anyone else?". Short codes
   paint as "Mobile 198", not Google's stored "1 98".
 - `Repository.createGroup(addresses)` builds the thread from scratch (the first
