@@ -127,6 +127,11 @@ adb_ shell "run-as '$PKG' rm -f shared_prefs/messages_contact_photos.xml" >/dev/
 adb_ logcat -b main -c >/dev/null 2>&1 || true
 adb_ shell am start -n "$ACT" >/dev/null 2>&1
 sleep 4
+if adb_ logcat -d -s ContactPhotos:D 2>/dev/null | grep -q "batch="; then
+    pass 'the list resolved its avatars in one Contacts pass'
+else
+    fail 'the list did not run the avatar batch'
+fi
 dump_ui >/dev/null 2>&1 || true
 tap_text "$START" >/dev/null 2>&1 || true
 sleep 3

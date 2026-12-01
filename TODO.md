@@ -55,6 +55,18 @@ photo id alone, so an unchanged picture still comes from disk without a
 placeholder flash. The six-hour TTL is only the fallback for a process that
 never resumes.
 
+The list no longer resolves per row at all: `ConversationsScreen` asks the
+repository to fill the store for every conversation address in one pass, using
+`ContactLookup.avatarFor` against the cached phone index, and
+`ContactPhotoStore.putAll` bumps the revision once. `ContactPhotoBatchTest`
+pins the wiring, and `test-image-cache.sh` asserts the `ContactPhotos:
+batch=N` line before it opens New Chat.
+
+The MMS fetcher claims only `image/*` parts, so a video or audio part is never
+copied into the image cache. Video stills stay on `MediaMetadataRetriever`
+(one decode per bubble composition, no disk copy) and audio stays on
+`MediaPlayer`, whose waveform is already memory-cached in `VoiceWaveform`.
+
 Every path logs `ImageFetch` (`kind=mms part=… cached=… ms=…`,
 `kind=contact source=thumbnail|photo ms=…`), so the regression needs no
 screenshot.
