@@ -1,5 +1,34 @@
 # TODO
 
+## Google Messages New conversation / New group UI (2026-12-02)
+
+The new-chat screen now follows Google Messages instead of listing every
+contact on entry:
+
+- **New conversation**: a white rounded "To:" field with the hint
+  "Type name, phone number, or email", and a full-width light-blue
+  **Create group** pill under it. The contact list only appears when something
+  is typed; a typed number offers "Send to" as the first row. Tapping a person
+  starts a 1:1.
+- **New group conversation**: the same To field in plural form ("Type names,
+  phone numbers, or emails"). Typing a name shows suggestions with check
+  circles; picking clears the field for the next name, selected people collect
+  as chips, and **Next** appears at two selected. It creates the thread and
+  opens it — no Chat/Group toggle, no long-press.
+- `Repository.createGroup(addresses)` builds the thread from scratch (the first
+  address is primary, everyone a recipient) and leaves any existing 1:1 with
+  that person alone. `AppViewModel.createGroup` opens the new thread.
+- The contacts permission callback now calls `reloadContacts()`, so a picker
+  opened after granting READ_CONTACTS is not empty until the next Contacts
+  change.
+
+Tests: `NewGroupFlowWiringTest` (Create group action, the two-person gate, the
+route, the repository) and `NewGroupFlowWiringTest`/`NewChatScreenFocusTest`
+anchors updated for the BasicTextField. `scripts/test-new-group.sh` drives
+Start chat → Create group → type Alex → type Mom → Next and asserts the chat
+opens with both names and two recipients; **7 passed / 0 failed** on
+`emulator-5556`. Full `:app:testDebugUnitTest` green.
+
 ## Categories & rules footer gap (2026-12-02)
 
 The footer under the rule sections sat on a 12dp spacer that was only meant to
