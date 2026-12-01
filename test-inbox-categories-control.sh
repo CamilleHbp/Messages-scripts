@@ -15,6 +15,7 @@ info() { printf '\n=== %s ===\n' "$1"; }
 [[ "$ANDROID_SERIAL" == emulator-* ]] || { printf 'Requires a disposable emulator.\n'; exit 1; }
 
 RULES=$(res_string settings_inbox_rules_title)
+FOOTER=$(res_string settings_inbox_rules_footer)
 INBOX=$(res_string settings_inbox_title)
 SHOW=$(res_string settings_inbox_categories_title)
 PERSONAL=$(res_string inbox_category_personal)
@@ -110,6 +111,37 @@ if open_rules; then
 else
     fail "Categories & rules has no '$SHOW' switch"
     exit 1
+fi
+
+info "The footer sits under the last rule section without an extra band"
+dump_ui >/dev/null 2>&1 || true
+gap=$(python3 - "$TMP/ui.xml" "$FOOTER" <<'PY'
+import re, sys
+xml = open(sys.argv[1]).read()
+footer = sys.argv[2]
+foot_top = None
+above = []
+for m in re.finditer(r'<node[^>]*>', xml):
+    tag = m.group(0)
+    t = re.search(r' text="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not t or not b:
+        continue
+    y1, y2 = int(b.group(2)), int(b.group(4))
+    if t.group(1) == footer:
+        foot_top = y1
+    elif foot_top is None:
+        above.append(y2)
+if foot_top is None or not above:
+    print(-1)
+else:
+    print(foot_top - max(above))
+PY
+)
+if [ "$gap" -ge 0 ] 2>/dev/null && [ "$gap" -le 63 ]; then
+    pass "the footer gap is ${gap}px (<=63)"
+else
+    fail "the footer gap is ${gap}px, expected <=63"
 fi
 
 info "Switch off: pulling the list cannot reveal the chips"

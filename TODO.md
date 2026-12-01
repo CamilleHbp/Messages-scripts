@@ -1,5 +1,17 @@
 # TODO
 
+## Categories & rules footer gap (2026-12-02)
+
+The footer under the rule sections sat on a 12dp spacer that was only meant to
+separate sections. After the last section it stacked with `SettingsFooter`'s
+own 6dp gap, leaving a wide band above the note. The spacer is now drawn
+between sections only.
+
+- `InboxRulesFooterGapTest` pins the conditional spacer and the footer.
+- `test-inbox-categories-control.sh` measures the gap between the last section's
+  text and the footer node and fails above 63px (~24dp); on `emulator-5556` it
+  is 55px after the fix (87px before).
+
 ## vCard card: short labels and the selected ink (2026-12-02)
 
 Two follow-ups on the contact card bubble and dialog:
