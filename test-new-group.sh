@@ -17,6 +17,8 @@ TITLE=$(res_string new_group_title)
 HINT=$(res_string new_group_hint)
 ANYONE=$(res_string new_group_anyone_else)
 NEXT=$(res_string common_next)
+DONE=$(res_string common_done)
+NAME=$(res_string group_name_title)
 ALEX="Alex"
 MOM="Mom"
 
@@ -132,8 +134,16 @@ else
     fail "'$NEXT' did not appear"
 fi
 
-info "Next creates the group and opens it"
+info "Next asks for the optional group name"
 tap_text "$NEXT" >/dev/null || { fail "'$NEXT' is not tappable"; exit 1; }
+sleep 3
+dump_ui >/dev/null 2>&1 || true
+if grep -qF "text=\"$NAME\"" "$TMP/ui.xml"; then
+    pass "the naming step is titled '$NAME'"
+else
+    fail "the naming step did not open"
+fi
+tap_text "$DONE" >/dev/null || { fail "'$DONE' is not tappable"; exit 1; }
 sleep 5
 dump_ui >/dev/null 2>&1 || true
 # The title carries bidi isolates around each name, so match the names rather

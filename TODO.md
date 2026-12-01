@@ -18,6 +18,16 @@ contact on entry:
   "Anyone else?", the title becomes "New group MMS", and a blue **Next →** pill
   appears at the bottom-right. It creates the thread and opens it — no
   Chat/Group toggle, no long-press.
+- **Add group name**: Next no longer opens the chat directly. It shows Google
+  Messages' naming step — overlapping member avatars, "Group name (optional)",
+  "Only you can see this group name" and a Done pill. Done saves the name (or
+  keeps the generated one) and opens the chat; Back does the same so a created
+  thread is never stranded.
+- **Search states**: New conversation hides Create group while typing, its
+  results are one rounded card with dividers and "Mobile +number" subtitles,
+  and matching is on a word start ("T" finds "Prize Team"/"T1", not "Dr. Patel
+  Clinic"). New group hides its list until something is typed and shows the
+  list only for the query; one chip already says "Anyone else?".
 - `Repository.createGroup(addresses)` builds the thread from scratch (the first
   address is primary, everyone a recipient) and leaves any existing 1:1 with
   that person alone. `AppViewModel.createGroup` opens the new thread.
@@ -28,8 +38,8 @@ contact on entry:
 Tests: `NewGroupFlowWiringTest` (Create group action, the two-person gate, the
 route, the repository) and `NewGroupFlowWiringTest`/`NewChatScreenFocusTest`
 anchors updated for the BasicTextField. `scripts/test-new-group.sh` drives
-Start chat → Create group → type Alex → type Mom → Next and asserts the chat
-opens with both names and two recipients; **7 passed / 0 failed** on
+Start chat → Create group → type Alex → type Mom → Next → Done and asserts the chat
+opens with both names and two recipients; **8 passed / 0 failed** on
 `emulator-5556`. Full `:app:testDebugUnitTest` green.
 
 ## Categories & rules footer gap (2026-12-02)
