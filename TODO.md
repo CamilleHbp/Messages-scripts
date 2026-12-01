@@ -87,48 +87,6 @@ segmented list items and the shape-morphing toggles. They are new *affordances*
 and would change the Google-Messages-matching surface, so they need a product
 decision rather than a dependency bump.
 
-## #596: Settings → Notifications opens the app's own page (2026-12-01)
-
-The redesigned Settings screen's Notifications row called
-`openSystemNotificationSettings`, so it left the app for `com.android.settings`.
-Next to every other row, which opens a redesigned in-app page, that read as
-"some settings are in the new UI, some in the old UI" (#596). Advanced settings
-already routed to the app's `NotificationSettingsScreen`; General settings now
-does too, and the page keeps its **Manage in system settings** row for the
-channels Android owns.
-
-Back returns to the screen the page was opened from (General or Advanced) via a
-`notifSettingsBack` route state, instead of always landing on Advanced.
-
-- JUnit: `NotificationsRouteWiringTest` pins the callback, the removed
-  `ACTION_APP_NOTIFICATION_SETTINGS` jump, the retained system-channel row, and
-  both Back targets. Full `:app:testDebugUnitTest` suite passes.
-- `scripts/test-596-settings-notifications.sh` (5 checks) opens General
-  settings, taps Notifications, and asserts the focused package is still
-  `com.anindra.messages` and the in-app page is showing; then Back; then the
-  same from Advanced. Red-green on `emulator-5556`: pre-fix **3 passed /
-  2 failed** (`Notifications left the app for 'com.android.settings'`, in-app
-  page absent), post-fix **5 passed / 0 failed**.
-
-### The badge half of #596 is the launcher, verified against Google Messages
-
-The report also says the launcher badge shows only the newest message's count
-and then disappears. Reproduced on the AOSP 10 comparison image with Launcher3
-(`emulator-5556`), and the app-side numbers were correct every time:
-
-| Step | Our app | Google Messages |
-|---|---|---|
-| Three senders, 2+3+1 unread | notifications `number=2,3,1`; launcher reads "has 6 notifications" | notifications `number=2,3,1`; same "has 6" |
-| Open the app, go Home | badge still 5 (after 2+3) | badge unchanged |
-| One new message after that | badge 5 → 6, adds only the new conversation's 1 | badge unchanged |
-
-So the badge is the launcher summing each live notification's `number`, exactly
-like Google Messages. A launcher that renders only the newest notification's
-number (or clears numbers when the shade is opened) produces the reporter's
-"2" and the disappearance; there is no app-side count to fix. Any future
-workaround (a group summary, a total on every notification) changes the
-notification model and needs a product decision, not a bug fix.
-
 ## The Emoji button switch moved to Inbox settings (2026-11-30)
 
 The Emoji button switch sat in Advanced settings even though it controls the
