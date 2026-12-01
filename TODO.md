@@ -48,7 +48,12 @@ the avatar from disk instead of the provider. Contacts changes clear both
 Compose-observed revision, so avatars already on screen repaint within the
 observer's 500 ms debounce rather than waiting for a scroll or restart. The
 photo id and revision are both in the Coil key, so an edited picture is never
-served from the old entry.
+served from the old entry. A change made while the app was closed raises no
+observer event, so `refreshContactNames` (first resume, then after five minutes
+away) expires the stored URIs and re-resolves; the thumbnail files are keyed by
+photo id alone, so an unchanged picture still comes from disk without a
+placeholder flash. The six-hour TTL is only the fallback for a process that
+never resumes.
 
 Every path logs `ImageFetch` (`kind=mms part=… cached=… ms=…`,
 `kind=contact source=thumbnail|photo ms=…`), so the regression needs no
