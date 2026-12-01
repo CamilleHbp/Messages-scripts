@@ -44,8 +44,11 @@ per visible row, and only then did Coil start. `ContactPhotoStore` now persists
 from it, so the image request starts on the first frame. Contact thumbnails are
 also copied to `cache/image_source/contact_<id>_<photoId>`, so a restart reads
 the avatar from disk instead of the provider. Contacts changes clear both
-(`invalidateContactNames` -> `ContactPhotoStore.invalidate`), and the photo id
-in the key means an edited picture is never served from the old entry.
+(`invalidateContactNames` -> `ContactPhotoStore.invalidate`) and bump a
+Compose-observed revision, so avatars already on screen repaint within the
+observer's 500 ms debounce rather than waiting for a scroll or restart. The
+photo id and revision are both in the Coil key, so an edited picture is never
+served from the old entry.
 
 Every path logs `ImageFetch` (`kind=mms part=… cached=… ms=…`,
 `kind=contact source=thumbnail|photo ms=…`), so the regression needs no

@@ -130,8 +130,8 @@ sleep 4
 dump_ui >/dev/null 2>&1 || true
 tap_text "$START" >/dev/null 2>&1 || true
 sleep 3
-if await_line "kind=contact cached=false"; then
-    pass 'the first open reads contact thumbnails from the provider'
+if await_line "kind=contact"; then
+    pass 'contact avatars went through the thumbnail fetcher'
 else
     fail 'no contact avatar went through the thumbnail fetcher'
 fi
