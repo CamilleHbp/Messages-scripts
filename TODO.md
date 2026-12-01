@@ -20,14 +20,17 @@ contact on entry:
   Chat/Group toggle, no long-press.
 - **Add group name**: Next no longer opens the chat directly. It shows Google
   Messages' naming step — overlapping member avatars, "Group name (optional)",
-  "Only you can see this group name" and a Done pill. Done saves the name (or
-  keeps the generated one) and opens the chat; Back does the same so a created
-  thread is never stranded.
+  "Only you can see this group name" and a Done pill. The field has Google
+  Messages' clear control and its "100 characters remaining" note, and the
+  name is capped at 100 characters. Done saves the name (or keeps the
+  generated one) and opens the chat; Back does the same so a created thread is
+  never stranded.
 - **Search states**: New conversation hides Create group while typing, its
   results are one rounded card with dividers and "Mobile +number" subtitles,
   and matching is on a word start ("T" finds "Prize Team"/"T1", not "Dr. Patel
   Clinic"). New group hides its list until something is typed and shows the
-  list only for the query; one chip already says "Anyone else?".
+  list only for the query; one chip already says "Anyone else?". Short codes
+  paint as "Mobile 198", not Google's stored "1 98".
 - `Repository.createGroup(addresses)` builds the thread from scratch (the first
   address is primary, everyone a recipient) and leaves any existing 1:1 with
   that person alone. `AppViewModel.createGroup` opens the new thread.
