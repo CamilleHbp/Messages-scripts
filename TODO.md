@@ -11,10 +11,12 @@ contact on entry:
   is typed; a typed number offers "Send to" as the first row. Tapping a person
   starts a 1:1.
 - **New group conversation**: the same To field in plural form ("Type names,
-  phone numbers, or emails"). Typing a name shows suggestions with check
-  circles; picking clears the field for the next name, selected people collect
-  as chips, and **Next** appears at two selected. It creates the thread and
-  opens it — no Chat/Group toggle, no long-press.
+  phone numbers, or emails"), with every contact already listed in one rounded
+  card with dividers and a "Mobile +number" subtitle. Picking someone clears the
+  field for the next name and adds a round chip (avatar + name) inside the To
+  field; with two chips the hint becomes "Anyone else?", the title becomes
+  "New group MMS", and a blue **Next →** pill appears at the bottom-right. It
+  creates the thread and opens it — no Chat/Group toggle, no long-press.
 - `Repository.createGroup(addresses)` builds the thread from scratch (the first
   address is primary, everyone a recipient) and leaves any existing 1:1 with
   that person alone. `AppViewModel.createGroup` opens the new thread.

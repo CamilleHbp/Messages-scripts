@@ -15,6 +15,7 @@ START=$(res_string access_start_chat)
 CREATE=$(res_string contact_create_group)
 TITLE=$(res_string new_group_title)
 HINT=$(res_string new_group_hint)
+ANYONE=$(res_string new_group_anyone_else)
 NEXT=$(res_string common_next)
 ALEX="Alex"
 MOM="Mom"
@@ -32,6 +33,13 @@ adb_ root >/dev/null 2>&1; adb_ wait-for-device; sleep 1
 
 # The typed query and the suggestion can carry the same text; the field is the
 # top node, so pick the lowest match (the suggestion row).
+tap_to_field() {
+    local c x y
+    c=$(center_of "To:") || return 1
+    x=${c%% *}; y=${c##* }
+    adb_ shell input tap $((x + 450)) "$y"
+}
+
 tap_lowest() {
     local want="$1" c
     dump_ui >/dev/null 2>&1 || return 1
@@ -62,9 +70,14 @@ info "New conversation offers the Google Messages controls"
 adb_ shell am force-stop "$PKG" >/dev/null 2>&1
 adb_ shell am start -n "$ACT" >/dev/null 2>&1
 sleep 5
-adb_ shell input keyevent 4 >/dev/null 2>&1
-sleep 2
-dump_ui >/dev/null 2>&1 || true
+# The app can restore the last route (a chat or the group picker); walk back to
+# the conversation list before looking for the FAB.
+for _ in 1 2 3; do
+    dump_ui >/dev/null 2>&1 || true
+    if grep -qF "text=\"$START\"" "$TMP/ui.xml"; then break; fi
+    adb_ shell input keyevent 4 >/dev/null 2>&1
+    sleep 2
+done
 tap_text "$START" >/dev/null || { fail "the '$START' button is missing"; exit 1; }
 sleep 3
 dump_ui >/dev/null 2>&1 || true
@@ -97,14 +110,15 @@ else
 fi
 
 info "Two typed contacts can be selected"
-tap_contains "$HINT" >/dev/null 2>&1 || true
+tap_to_field >/dev/null 2>&1 || true
+sleep 1
 type_text "$ALEX"; sleep 2
 dump_ui >/dev/null 2>&1 || true
 tap_lowest "$ALEX" >/dev/null || { fail "no '$ALEX' suggestion"; exit 1; }
 sleep 2
 # Selecting a person moves focus to the list; the field has to be tapped again.
-tap_contains "$HINT" >/dev/null 2>&1 || tap_text "To:" >/dev/null 2>&1 || true
-sleep 1
+tap_to_field >/dev/null 2>&1 || true
+sleep 2
 type_text "$MOM"; sleep 2
 dump_ui >/dev/null 2>&1 || true
 tap_lowest "$MOM" >/dev/null || { fail "no '$MOM' suggestion"; exit 1; }
