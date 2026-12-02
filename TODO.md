@@ -25,7 +25,9 @@ contact on entry:
   to clips, a picked clip stages as a play tile, and Send stores one MMS part
   with `media_type=video` (`test-video-attach.sh`).
 - **Attach tray** is now a uniform 3x2 grid of rounded tiles — Camera the same
-  size as the rest, with 8dp gaps on both axes and no orphan tile.
+  size as the rest, with 8dp gaps on both axes and no orphan tile. The tiles
+  grow to fill the keyboard's slot (capped at 1.35x their width so a tablet
+  keyboard is not a wall of cards), and the panel fills whatever remains.
 - **Colour contract**: the three group-creation screens use only scheme roles
   (no `Color(0x…)` inline), and every measured surface keeps its content role:
   To field / pill / row / picked band / name field read on `onSurface`, Create
