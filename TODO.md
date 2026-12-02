@@ -21,6 +21,11 @@ contact on entry:
   Chat/Group toggle, no long-press.
   While typing, the matched word start is painted in the accent colour, and a
   typed number offers "Send to 555-1239" with the typed digits underneath.
+- **Ten-person groups** are exercised by `test-new-group-ten.sh`: ten picks in
+  the To field (chips wrap), Next, naming, Done, and a thread whose
+  `conversation_recipients` holds all ten and whose generated title names them.
+- **Dynamic colour** is Android 12+ only: the theme dialog adds the option only
+  when `SDK_INT >= 31`, so the API 29 AVDs (emulator-5556/5557) never show it.
 - **Back from naming** returns to the picker with the picks still in the To
   field; the thread is only created by Done, so backing out leaves nothing
   behind (verified: zero conversations created before Done).
