@@ -28,6 +28,9 @@ contact on entry:
   typed and then reads "7/100"; the name is capped at 100 characters. Done saves the name (or keeps the
   generated one) and opens the chat; Back does the same so a created thread is
   never stranded.
+- **Search scope**: the pencil only searches names and numbers now — the hint no
+  longer promises email, because the roster is built from Phone rows and this
+  app has no email column to match against.
 - **Search states**: New conversation hides Create group while typing, its
   results are rows separated by a 2dp gap of the page colour with "Mobile
   +number" subtitles, the matched word start is painted in the accent colour
