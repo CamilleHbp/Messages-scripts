@@ -153,6 +153,46 @@ if ui_has "Alex" && ui_has "Mom"; then
 else
     fail 'the group conversation did not open'
 fi
+info "Backspace removes the last chip"
+# Back out of the group that just opened; the list is underneath it.
+adb_ shell input keyevent 4 >/dev/null 2>&1
+sleep 3
+tap_text "$START" >/dev/null || { fail "the '$START' button is missing"; exit 1; }
+sleep 3
+tap_text "$CREATE" >/dev/null || { fail "'$CREATE' is not tappable"; exit 1; }
+sleep 3
+tap_to_field >/dev/null 2>&1 || true
+sleep 1
+type_text "$ALEX"; sleep 2
+dump_ui >/dev/null 2>&1 || true
+tap_lowest "$ALEX" >/dev/null || { fail "no '$ALEX' suggestion"; exit 1; }
+sleep 2
+tap_to_field >/dev/null 2>&1 || true
+sleep 1
+type_text "$MOM"; sleep 2
+dump_ui >/dev/null 2>&1 || true
+tap_lowest "$MOM" >/dev/null || { fail "no '$MOM' suggestion"; exit 1; }
+sleep 2
+dump_ui >/dev/null 2>&1 || true
+if grep -qF "text=\"$NEXT\"" "$TMP/ui.xml"; then
+    pass "two chips show '$NEXT'"
+else
+    fail "'$NEXT' is missing before the backspace"
+fi
+adb_ shell input keyevent KEYCODE_DEL >/dev/null 2>&1
+sleep 2
+dump_ui >/dev/null 2>&1 || true
+if grep -qF "text=\"$NEXT\"" "$TMP/ui.xml"; then
+    fail 'backspace left both chips in place'
+else
+    pass 'backspace removed the last chip'
+fi
+if grep -qF "text=\"$ANYONE\"" "$TMP/ui.xml"; then
+    pass 'one chip still offers Anyone else?'
+else
+    fail 'the remaining chip is not shown'
+fi
+
 recipients=$(app_sql "SELECT COUNT(*) FROM conversation_recipients WHERE conversation_id IN (SELECT id FROM conversations WHERE id > ${MAXID:-0});")
 if [ "${recipients:-0}" -eq 2 ] 2>/dev/null; then
     pass 'both people are recipients of the new conversation'

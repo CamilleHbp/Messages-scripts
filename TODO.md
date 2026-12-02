@@ -37,6 +37,13 @@ contact on entry:
   paint as "Mobile 198", not Google's stored "1 98". Rows sit 2dp apart on a
   14dp white card, a picked row fills with Google Messages' #CBDBF2 band and a
   20dp check, and rows read 72dp tall with a 20dp hit for the check.
+- **Dark theme** matches the live app too: the To field sits on the page
+  colour (#1E1F20), result rows and picker cards are a step darker (#131314),
+  the group-name field a step lighter (#333537), the picked band #343A43, and
+  Create group keeps #004A77 with #C2E7FF.
+- **Chip removal** is Google Messages' backspace gesture: the chips are labels,
+  and Delete in the empty To field drops the last one (tapping a chip does
+  nothing, as in the live app).
 - **Avatars** on both start-chat screens show the contact's initial (P, T, A),
   as Google Messages does, while a raw number keeps the silhouette.
 - `Repository.createGroup(addresses)` builds the thread from scratch (the first
