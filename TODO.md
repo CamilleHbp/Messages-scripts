@@ -42,6 +42,10 @@ contact on entry:
 - **Caret**: the hint is drawn behind the input instead of replacing it, so
   the To cursor blinks over the placeholder; in dark the To field keeps a
   hairline outline (outlineVariant) so it reads as a field at all.
+- **Recipient pill**: the chip around a picked contact is a 28dp pill with 4dp
+  padding and an 8dp gap, so the 20dp avatar sits inside the cap instead of
+  overhanging it; its fill is #F0F4F9 in light and #28292C in dark, where the
+  page-coloured chip used to disappear into the field.
 - **Group backup import**: an sms-ie (or QUIK/JSON) import now rebuilds group
   threads. An MMS record's sender plus every shipping address (minus this
   device's own numbers) is the group; all messages on one exported thread land
