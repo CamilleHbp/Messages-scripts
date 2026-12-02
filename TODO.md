@@ -34,9 +34,11 @@ contact on entry:
   ("T" finds "Prize Team"/"T1", not "Dr. Patel Clinic"), and a typed number
   reads "Send to 555-1239" with the typed digits underneath. New group hides its list until something is typed and shows the
   list only for the query; one chip already says "Anyone else?". Short codes
-  paint as "Mobile 198", not Google's stored "1 98". Rows sit 2dp apart on a
-  14dp white card, a picked row fills with Google Messages' #CBDBF2 band and a
-  20dp check, and rows read 72dp tall with a 20dp hit for the check.
+  paint as "Mobile 198", not Google's stored "1 98". Rows sit 2dp apart as one
+  grouped card: only the first row's top corners and the last row's bottom
+  corners carry the 14dp radius (2dp on the inner edges), a picked row fills
+  with Google Messages' #CBDBF2 band and a 20dp check, and rows read 72dp
+  tall.
 - **Dark theme** matches the live app too: the To field sits on the page
   colour (#1E1F20), result rows and picker cards are a step darker (#131314),
   the group-name field a step lighter (#333537), the picked band #343A43, and
