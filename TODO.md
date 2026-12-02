@@ -42,6 +42,12 @@ contact on entry:
 - **Caret**: the hint is drawn behind the input instead of replacing it, so
   the To cursor blinks over the placeholder; in dark the To field keeps a
   hairline outline (outlineVariant) so it reads as a field at all.
+- **Group backup import**: an sms-ie (or QUIK/JSON) import now rebuilds group
+  threads. An MMS record's sender plus every shipping address (minus this
+  device's own numbers) is the group; all messages on one exported thread land
+  in ONE conversation with `conversation_recipients` rows, the generated title,
+  and each bubble's sender in `messages.address`. QUIK is SMS-only and QUIK's
+  own screen says as much.
 - **Group avatars**: the list and chat bar stack the first two members'
   initials for a generated group (Google Messages' T/T pair), a user-named
   group shows one initial, contacts show theirs, and a bare number keeps the

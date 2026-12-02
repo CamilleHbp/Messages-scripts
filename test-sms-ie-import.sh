@@ -135,23 +135,35 @@ info "Restore (replace) wipes the existing history first"
 # A canary stands in for the user's current messages: Restore must remove it,
 # while Merge above left it alone.
 db_sql "INSERT INTO conversations(address,name,snippet,timestamp) VALUES('$ADDR_IN','$ADDR_IN','canary',0);" >/dev/null 2>&1
-CANARY_CID=$(db_sql "SELECT id FROM conversations WHERE address='$ADDR_IN';")
+# The merge above already created that address, so read the row this INSERT
+# just made; a bare SELECT would return both ids and the message insert would
+# carry "1\n2" as its conversation id.
+CANARY_CID=$(db_sql "SELECT MAX(id) FROM conversations WHERE address='$ADDR_IN';")
 db_sql "INSERT INTO messages(conversation_id,body,timestamp,status) VALUES($CANARY_CID,'canary $MARK',0,'received');" >/dev/null 2>&1
 [ "$(db_sql "SELECT COUNT(*) FROM messages WHERE body='canary $MARK';")" = "1" ] \
     && pass 'canary message present before Restore' || fail 'could not seed the canary'
 
 adb_ shell am force-stop "$PKG" >/dev/null 2>&1
 adb_ shell am start -n "$ACT" --es sms_ie_probe "file://$INAPP" --es sms_ie_probe_mode replace >/dev/null
+# Wait for the wipe before counting the imported records: a Replace import
+# deletes and then re-adds, so the two counts overlap for a moment and reading
+# them in the other order can see the canary still present.
+GONE=""
+for _ in $(seq 1 25); do
+    sleep 2
+    [ "$(db_sql "SELECT COUNT(*) FROM messages WHERE body='canary $MARK';")" = "0" ] \
+        && { GONE=1; break; }
+done
+[ "${GONE:-0}" = "1" ] \
+    && pass 'Restore removed the messages that were already in the app' \
+    || fail 'Restore kept pre-existing messages'
+
 RESTORED=""
 for _ in $(seq 1 25); do
     sleep 2
     RESTORED=$(db_sql "SELECT COUNT(*) FROM messages WHERE body LIKE 'smsie% $MARK';")
     [ "${RESTORED:-0}" = "3" ] && break
 done
-
-[ "$(db_sql "SELECT COUNT(*) FROM messages WHERE body='canary $MARK';")" = "0" ] \
-    && pass 'Restore removed the messages that were already in the app' \
-    || fail 'Restore kept pre-existing messages'
 [ "${RESTORED:-0}" = "3" ] && pass 'Restore re-imported all 3 backup records' \
     || fail "Restore imported ${RESTORED:-0} records (expected 3)"
 ORPHAN=$(db_sql "SELECT COUNT(*) FROM conversations WHERE id NOT IN (SELECT conversation_id FROM messages);")
