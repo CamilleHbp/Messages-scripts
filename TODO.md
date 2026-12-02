@@ -39,6 +39,13 @@ contact on entry:
   corners carry the 14dp radius (2dp on the inner edges), a picked row fills
   with Google Messages' #CBDBF2 band and a 20dp check, and rows read 72dp
   tall.
+- **Caret**: the hint is drawn behind the input instead of replacing it, so
+  the To cursor blinks over the placeholder; in dark the To field keeps a
+  hairline outline (outlineVariant) so it reads as a field at all.
+- **Group avatars**: the list and chat bar stack the first two members'
+  initials for a generated group (Google Messages' T/T pair), a user-named
+  group shows one initial, contacts show theirs, and a bare number keeps the
+  silhouette.
 - **Dark theme** matches the live app too: the To field sits on the page
   colour (#1E1F20), result rows and picker cards are a step darker (#131314),
   the group-name field a step lighter (#333537), the picked band #343A43, and
