@@ -143,6 +143,25 @@ if grep -qF "text=\"$NAME\"" "$TMP/ui.xml"; then
 else
     fail "the naming step did not open"
 fi
+
+info "Back from the name step returns to the picker"
+# The first Back closes the keyboard, the second leaves the step.
+adb_ shell input keyevent 4 >/dev/null 2>&1
+sleep 2
+adb_ shell input keyevent 4 >/dev/null 2>&1
+sleep 3
+dump_ui >/dev/null 2>&1 || true
+if grep -qF "text=\"$ANYONE\"" "$TMP/ui.xml" && grep -qF "text=\"$NEXT\"" "$TMP/ui.xml"; then
+    pass 'the picker came back with the picks kept'
+else
+    fail 'Back did not return to the picker with the picks'
+fi
+PENDING=$(app_sql "SELECT COUNT(*) FROM conversations WHERE id > ${MAXID:-0};")
+[ "${PENDING:-0}" = "0" ] && pass 'no group is created before Done' \
+    || fail "$PENDING group(s) were created before Done"
+
+tap_text "$NEXT" >/dev/null || { fail "'$NEXT' is not tappable"; exit 1; }
+sleep 3
 tap_text "$DONE" >/dev/null || { fail "'$DONE' is not tappable"; exit 1; }
 sleep 5
 dump_ui >/dev/null 2>&1 || true

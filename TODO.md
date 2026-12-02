@@ -21,6 +21,11 @@ contact on entry:
   Chat/Group toggle, no long-press.
   While typing, the matched word start is painted in the accent colour, and a
   typed number offers "Send to 555-1239" with the typed digits underneath.
+- **Back from naming** returns to the picker with the picks still in the To
+  field; the thread is only created by Done, so backing out leaves nothing
+  behind (verified: zero conversations created before Done).
+- **Group avatars** show every member up to four: two stacked circles, a
+  three-circle triangle (26dp circles, top centred) and a 2x2 grid from four.
 - **Add group name**: Next no longer opens the chat directly. It shows Google
   Messages' naming step — overlapping member avatars, "Group name (optional)",
   "Only you can see this group name" and a Done pill. The field has Google
