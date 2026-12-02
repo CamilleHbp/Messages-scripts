@@ -28,6 +28,9 @@ contact on entry:
   size as the rest, with 8dp gaps on both axes and no orphan tile. The tiles
   grow to fill the keyboard's slot (capped at 1.35x their width so a tablet
   keyboard is not a wall of cards), and the panel fills whatever remains.
+- **Attach tray Material roles**: panel `surfaceContainer`, cards
+  `surfaceContainerHigh`, icons and labels `onSurfaceVariant`, 16dp corner and
+  24dp icons — no colour literals or arbitrary fractions.
 - **Colour contract**: the three group-creation screens use only scheme roles
   (no `Color(0x…)` inline), and every measured surface keeps its content role:
   To field / pill / row / picked band / name field read on `onSurface`, Create
