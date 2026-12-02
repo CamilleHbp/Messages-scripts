@@ -21,6 +21,12 @@ contact on entry:
   Chat/Group toggle, no long-press.
   While typing, the matched word start is painted in the accent colour, and a
   typed number offers "Send to 555-1239" with the typed digits underneath.
+- **Colour contract**: the three group-creation screens use only scheme roles
+  (no `Color(0x…)` inline), and every measured surface keeps its content role:
+  To field / pill / row / picked band / name field read on `onSurface`, Create
+  group is `startChatAction` on `onStartChatAction`, Next and Done are
+  `primary` on `onPrimary`. Lowest pair is 6.39:1 in every scheme
+  (`StartChatColorRolesTest`).
 - **Ten-person groups** are exercised by `test-new-group-ten.sh`: ten picks in
   the To field (chips wrap), Next, naming, Done, and a thread whose
   `conversation_recipients` holds all ten and whose generated title names them.
