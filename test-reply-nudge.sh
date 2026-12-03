@@ -6,6 +6,10 @@
 # on, a thread whose newest message is inbound, already read and a day old gets
 # one quiet card; replying, and switching the feature off, take it away.
 #
+# A thread that old only counts while it is recent: the ceiling is a week
+# (#604), so a message from three months ago is history, not a reminder still
+# owed.
+#
 # The switch is seeded in the app's own preferences rather than tapped through
 # Settings, so this exercises the selection rule and the shade rather than the
 # settings list (that wiring is asserted in ReplyNudgePolicyTest). Preferences
@@ -23,6 +27,8 @@ TAG="nudge"
 OLD="+15551230031"       # read, unanswered, two days old
 FRESH="+15551230032"     # read, unanswered, an hour old
 ANSWERED="+15551230033"  # the newest message is ours
+ANCIENT="+15551230034"   # read, unanswered, three months old — beyond the ceiling
+SWITCHOFF="+15551230035" # read, unanswered; re-armed for the switch-off check
 
 BODY="Are we still on for dinner?"
 REPLY="on my way"
@@ -175,7 +181,7 @@ wait_card_for() {
 }
 
 cleanup() {
-    for n in "$OLD" "$FRESH" "$ANSWERED"; do
+    for n in "$OLD" "$FRESH" "$ANSWERED" "$ANCIENT" "$SWITCHOFF"; do
         sql "DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE address='$n');" >/dev/null 2>&1
         sql "DELETE FROM conversations WHERE address='$n';" >/dev/null 2>&1
         sql "DELETE FROM conversation_recipients WHERE address='$n';" >/dev/null 2>&1
@@ -204,8 +210,9 @@ CID=$(seed_thread "$OLD" "Old Friend" "$BODY" 48 0)
 [ -n "$CID" ] || { fail "seed: could not create the old thread"; echo; echo "Result: $PASS passed, $FAIL failed"; exit 1; }
 FRESH_ID=$(seed_thread "$FRESH" "Fresh Friend" "just sent, no rush" 1 0)
 ANSWERED_ID=$(seed_thread "$ANSWERED" "Answered Friend" "talk later" 48 1)
-OURS="$CID $FRESH_ID $ANSWERED_ID"
-pass "seeded one old, one fresh and one answered thread"
+ANCIENT_ID=$(seed_thread "$ANCIENT" "Distant Friend" "a message from last spring" $((90 * 24)) 0)
+OURS="$CID $FRESH_ID $ANSWERED_ID $ANCIENT_ID"
+pass "seeded one old, one fresh, one answered and one three-month-old thread"
 
 info "1. With the switch off, nothing is posted"
 nudge_pref ""
@@ -228,16 +235,33 @@ else
     fail "no nudge for the unanswered thread"
     head -6 "$LIVE"
 fi
-shade
-if card_for "$FRESH"; then
+# The pass posts every due card in turn, and the service publishes asynchronously,
+# so "not nudged" has to be observed over a window rather than once.
+SETTLE="$TMP/nudge-settle.txt"
+: >"$SETTLE"
+for _ in $(seq 1 10); do
+    shade
+    for a in "$FRESH" "$ANSWERED" "$ANCIENT"; do
+        card_for "$a" && echo "$a" >>"$SETTLE"
+    done
+    [ -s "$SETTLE" ] && break
+    sleep 1
+done
+nudged() { grep -qxF "$1" "$SETTLE"; }
+if nudged "$FRESH"; then
     fail "an hour-old message was nudged: the interval is not being honoured"
 else
     pass "the fresh thread is left alone: not forgotten yet"
 fi
-if card_for "$ANSWERED"; then
+if nudged "$ANSWERED"; then
     fail "the answered thread was nudged"
 else
     pass "the answered thread is left alone"
+fi
+if nudged "$ANCIENT"; then
+    fail "a three-month-old thread was nudged: the week ceiling is not honoured"
+else
+    pass "a thread from three months ago is history, not a reminder"
 fi
 CARD=$(card_block "$OLD")
 if printf '%s\n' "$CARD" | grep -q "channel=messages_nudge"; then
@@ -274,11 +298,16 @@ for i in 1 2 3; do
     [ -z "$C" ] && continue
     sleep 1
     adb_ shell input tap $C >/dev/null 2>&1
-    sleep 4
-    adb_ shell cmd statusbar collapse >/dev/null 2>&1
-    dump_ui || true
-    # The bubble wraps its text in bidi isolates.
-    if strip_isolates <"$TMP/ui.xml" | grep -qF "text=\"$BODY\""; then opened=1; break; fi
+    # Opening the chat is what proves the tap landed on this card; the shade
+    # takes a moment to collapse and the chat a moment to compose, so poll for
+    # the body instead of sleeping a fixed four seconds.
+    for _ in $(seq 1 10); do
+        adb_ shell cmd statusbar collapse >/dev/null 2>&1
+        sleep 1
+        dump_ui || continue
+        # The bubble wraps its text in bidi isolates.
+        if strip_isolates <"$TMP/ui.xml" | grep -qF "text=\"$BODY\""; then opened=1; break 2; fi
+    done
 done
 if [ "$opened" = "1" ]; then
     pass "the tap landed in the conversation the nudge was about"
@@ -289,9 +318,22 @@ fi
 info "4. Replying drops the nudge"
 if [ "$opened" = "1" ] && tap_edittext >/dev/null 2>&1; then
     sleep 1
-    type_text "$REPLY" >/dev/null 2>&1
-    sleep 1
+    # The composer enables Send only once the text is really in it; type until
+    # the field shows it rather than assuming one `input text` landed.
+    for _ in 1 2 3; do
+        type_text "$REPLY" >/dev/null 2>&1
+        sleep 1
+        dump_ui || true
+        strip_isolates <"$TMP/ui.xml" | grep -qF "text=\"$REPLY\"" && break
+        tap_edittext >/dev/null 2>&1 || true
+        sleep 1
+    done
     tap_text "Send" >/dev/null 2>&1 || true
+    # The send is asynchronous: give the row time to reach the database.
+    for _ in $(seq 1 15); do
+        [ -n "$(sql "SELECT id FROM messages WHERE is_me=1 AND body='$REPLY';")" ] && break
+        sleep 1
+    done
     if wait_card_for "$OLD" 0; then
         pass "the reply retired the card"
     else
@@ -307,16 +349,27 @@ else
 fi
 
 info "5. Switching the feature off clears what is left"
-seed_thread "$OLD" "Old Friend" "$BODY" 48 0 >/dev/null || fail "could not re-seed the old thread"
-CID=$(sql "SELECT id FROM conversations WHERE address='$OLD';")
-OURS="$CID $FRESH_ID $ANSWERED_ID"
+# A thread of its own: the reply sent in step 4 is mirrored into the system Sent
+# box and comes back on the next launch, which would mark the re-seeded thread
+# answered before the switch is even touched.
+adb_ shell am force-stop "$PKG" >/dev/null 2>&1
+sleep 2
+CID=$(seed_thread "$SWITCHOFF" "Switch Off Friend" "$BODY" 48 0)
+[ -n "$CID" ] || fail "could not seed the switch-off thread"
+OURS="$CID $FRESH_ID $ANSWERED_ID $ANCIENT_ID"
 cap_others
 nudge_pref true
 launch || fail "the app did not come up"
-wait_card_for "$OLD" 1 || fail "could not re-arm a nudge for the switch-off check"
+if ! wait_card_for "$SWITCHOFF" 1; then
+    fail "could not re-arm a nudge for the switch-off check"
+    echo "[debug] row: $(sql "SELECT id,unread_count,last_is_me,deleted_at,archived,blocked,timestamp FROM conversations WHERE address='$SWITCHOFF';")"
+    echo "[debug] now(ms): $(( $(date +%s) * 1000 ))"
+    shade
+    echo "[debug] live nudge cards: $(grep -c "tag=$TAG" "$LIVE" 2>/dev/null || echo 0)"
+fi
 nudge_pref ""
 launch || fail "the app did not come up"
-if wait_card_for "$OLD" 0; then
+if wait_card_for "$SWITCHOFF" 0; then
     pass "turning the switch off drops the card"
 else
     fail "the card outlived the switch"

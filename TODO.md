@@ -1,5 +1,55 @@
 # TODO
 
+## #604 restore state, the nudge ceiling, and a badge that is not an app bug (2026-12-03)
+
+The report bundles four things; three were real.
+
+- **A nudge for a three-month-old thread.** `ReplyNudgePolicy` had a lower age
+  bound and no ceiling, so every read-but-unanswered conversation ever came due
+  on the first run with the switch on. The ceiling is now a week
+  (`MAX_AGE_HOURS`), and `replyNudgeRowsBlocking` prefilters on the same
+  constant instead of loading the whole history to reach it.
+- **A restore marked everything unread.** The merge added one unread per
+  inserted message on top of the conversation's restored `unread_count`: an
+  80-message thread came back as 80 unread. Read state is one number per
+  conversation, so `RestoreUnread.toAdd()` adds nothing to a conversation the
+  backup inserted whole, and at most the backup's unread count (and at most the
+  messages actually inserted) to one it merged into.
+- **Blocked senders came back in the Inbox.** The merge never read
+  `conversations.blocked`, so a restored blocked chat landed with the default
+  0 while its blocklist row was copied — the two disagreed. `blocked` and
+  `blocked_at` are carried now, through an adaptive
+  `LegacyBackupSchema.conversationsQuery` (blocking postdates soft delete, so an
+  older file can have `deleted_at` and no `blocked`), and a blocked conversation
+  the merge creates also lands on the blocklist. The in-process block cache is
+  cleared after both import modes.
+- **The badge resetting on "Clear all" is platform behaviour.** The icon number
+  is the sum of `setNumber()` across live notifications, which is what Android
+  launchers read; clearing the shade drops it while in-app unread stays.
+  Google Messages behaves the same. A badge that survives would need a
+  persistent summary notification — new UI, not a fix.
+- **The old/new Settings mix is the "Redesigned interface" switch.** With it
+  off, `settings`/`advanced`/`accessibility` come from `ui/legacy` while
+  `inbox`/`about`/`scheduled`/`trash`/`spam` are always the new screens. Not
+  changed.
+- **Restore still empties the Trash.** Merge skips trashed messages and replace
+  lifts them (`#405`, deliberate). Left alone: the reporter expects the
+  opposite of the earlier request, so it needs a decision rather than a patch.
+- Tests: `RestoreUnreadTest` (the arithmetic and the merge's anchors),
+  `LegacyBackupSchemaTest` (the conversation SELECT's literal fallbacks and
+  index stability) and `ReplyNudgePolicyTest` (the ceiling, and the query using
+  the same constant). Scripts: `test-restore-state.sh` (12 checks; before, 3
+  fail — `unread_count=7` for 5 messages with 2 unread, `blocked=0`, and 2
+  unread on the blocked thread), and `test-reply-nudge.sh` is now 14 checks with
+  the three-month-old thread (fails before), a settle window for the negative
+  checks, and its own address for the switch-off step — the reply sent earlier
+  comes back from the Sent box on the next launch and marked a re-seeded thread
+  answered.
+- **Stale script:** `test-backup-restore.sh` still expects the picker straight
+  after "Import messages". That row now opens a backup-source chooser first
+  (Messages / SMS Import-Export / QUIK, then Continue), so the script cannot
+  see its file; `test-restore-state.sh` walks the current flow.
+
 ## Google Messages New conversation / New group UI (2026-12-02)
 
 The new-chat screen now follows Google Messages instead of listing every
