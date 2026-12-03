@@ -32,6 +32,7 @@ ATTACH=$(res_string icon_attach)
 CLOSE=$(res_string common_close)
 CAMERA=$(res_string chat_media_camera)
 GALLERY=$(res_string chat_media_gallery)
+VIDEO=$(res_string chat_media_video)
 AUDIO=$(res_string chat_media_audio)
 LOCATION=$(res_string chat_media_location)
 CONTACT=$(res_string chat_media_contact)
@@ -119,6 +120,12 @@ adb_su "cmd role add-role-holder android.app.role.SMS $PKG" >/dev/null 2>&1
 # arrives on its own schedule, or not at all, which turned this script into a
 # 25 s wait that failed on nothing.
 dbq() { adb_ shell "run-as $PKG sqlite3 databases/messages.db \"$1\"" 2>/dev/null | tr -d '\r'; }
+cleanup() {
+    adb_ shell pm enable com.android.camera2 >/dev/null 2>&1
+    dbq "DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE address='$NUM');" >/dev/null 2>&1
+    dbq "DELETE FROM conversations WHERE address='$NUM';" >/dev/null 2>&1
+}
+trap cleanup EXIT
 NOW_MS=$(( $(date +%s) * 1000 ))
 BODY="attach tray probe $MARK"
 
@@ -189,7 +196,7 @@ if ui_has "$GALLERY"; then
 else
     bad "no $GALLERY tile in the tray"
 fi
-for tile in "$AUDIO" "$LOCATION" "$CONTACT"; do
+for tile in "$VIDEO" "$AUDIO" "$LOCATION" "$CONTACT"; do
     if ui_has "$tile"; then
         ok "the tray shows the $tile tile"
     else
@@ -280,7 +287,10 @@ dropped=$(awk -v slot="${TARGET:-0}" '
             if ($i ~ /^ime=/) { split($i, a, "="); ime = a[2] }
             if ($i ~ /^composer=/) { split($i, a, "="); comp = a[2] }
         }
-        if (ime != "" && comp != "" && ime + 0 >= 60 && comp + 0 < slot - 2) {
+        # Only the return trip: once the keyboard has reached the tray slot,
+        # the composer follows the keyboard, which may be taller than the slot
+        # it recorded. Before that it must hold the slot.
+        if (ime != "" && comp != "" && ime + 0 >= 60 && ime + 0 < slot - 2 && comp + 0 < slot - 2) {
             print "ime=" ime " composer=" comp
         }
     }' <<< "$SWAP")
@@ -342,8 +352,11 @@ else
 fi
 
 # ── a tile whose app is missing must not crash the chat ──────────────────────
-# This AVD has no camera app, which is the case that used to take the process
-# down with ActivityNotFoundException.
+# The AOSP 12 image ships com.android.camera2, so disable it for this step:
+# the missing-activity path is the one that used to take the process down with
+# ActivityNotFoundException. The trap re-enables it.
+adb_ shell pm disable-user --user 0 com.android.camera2 >/dev/null 2>&1
+sleep 1
 tap_text "$ATTACH" >/dev/null
 wait_present "$CAMERA" >/dev/null
 sleep 1
@@ -361,6 +374,7 @@ if grep -qF 'class="android.widget.EditText"' "$TMP/ui.xml"; then
 else
     bad "the chat did not survive the missing-app tap"
 fi
+adb_ shell pm enable com.android.camera2 >/dev/null 2>&1
 
 # ── a tile runs its action and closes the tray ───────────────────────────────
 tap_text "$ATTACH" >/dev/null

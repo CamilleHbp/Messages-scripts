@@ -1,5 +1,22 @@
 # TODO
 
+## Attach tray back to 3x2 with Video (2026-12-04)
+
+The tray is the approved 3x2 again — Camera, Gallery, Video, Audio, Location
+and Contact fill six slots — with the earlier tile styling: a page-coloured
+panel, `surfaceContainerHighest` cards, one accent per tile cycled from
+`primary`/`tertiary`/`secondary`, and the icon and corner sized as fractions of
+the tile. The flat `inputPill` cards are gone.
+
+The composer now holds the tray's slot until the IME actually reaches it.
+Clearing `keyboardSwap` on any positive inset dropped it to a partial height
+while the keyboard returned, which `test-attach-tray.sh` caught as a composer
+below the tray slot.
+
+`test-attach-tray.sh`: 28 checks on `emulator-5558`, including the Video tile
+and the missing-camera path (it disables `com.android.camera2` for that step and
+re-enables it in the trap).
+
 ## #604 restore state, the nudge ceiling, and a badge that is not an app bug (2026-12-03)
 
 The report bundles four things; three were real.
