@@ -1,5 +1,23 @@
 # TODO
 
+## Reply nudges removed (2026-12-04)
+
+Reply nudges are gone. The feature was not requested by any user (#484 was
+filed by the maintainer), its Google Messages counterpart had already been
+removed, and it produced reminders for months-old threads in #604. Deleted:
+`ReplyNudge`, `ReplyNudgePolicy`, `ReplyNudgeScheduler`, the notification
+channel, the settings rows and their strings in all 14 locales, and
+`test-reply-nudge.sh`.
+
+An upgrade path is kept: the app cancels the old `messages-reply-nudge` and
+`messages-reply-nudge-check` work, drops any `nudge`-tagged card, and deletes
+the `messages_nudge` channel, so an install that had the switch on does not
+keep a worker whose class no longer exists.
+
+Tests: `ReplyNudgeRemovalTest` (sources, settings, upgrade cleanup).
+`test-reply-nudge-removed.sh` seeds the old preference and a two-day-old read
+thread, then asserts no card, no channel and a running app.
+
 ## Attach tray back to 3x2 with Video (2026-12-04)
 
 The tray is the approved 3x2 again — Camera, Gallery, Video, Audio, Location

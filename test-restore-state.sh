@@ -90,7 +90,7 @@ adb_ shell "rm -f $DIR/messages_backup_*.db" >/dev/null 2>&1
 adb_ shell "sed -i 's#name=\"privacy_mode\" value=\"true\"#name=\"privacy_mode\" value=\"false\"#' $PREFS" >/dev/null 2>&1
 adb_ shell "sed -i 's#\\(name=\"backup_tree_uri\">\\)[^<]*#\\1#' $PREFS" >/dev/null 2>&1
 # The participant migration aborts startup on this image's SQLite before it has
-# run once (see test-reply-nudge.sh); a used install has the flag already.
+# run once; a used install has the flag already.
 adb_ shell "sed -i 's#</map>#    <boolean name=\"participants_migrated\" value=\"true\" />\\n</map>#' $PREFS" >/dev/null 2>&1
 
 seed "$UNREAD" "Half Read" 2 0 5 >/dev/null || { fail "could not seed the half-read thread"; exit 1; }
