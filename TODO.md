@@ -2322,3 +2322,9 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Trash the message named by its notification and keep newer notifications available. Reply using the chat override or receiving SIM.
 - [x] Show the SMS part count for multipart drafts, including Unicode, on the selected SIM.
 - [x] Import incoming photos in presentation order and open, save, or forward a chosen picture, including photos from previously imported messages.
+
+- [x] Apply blocked-sender and keyword rules to downloaded MMS before notifying. Preserve blocked media and suppress empty keyword-only inbox threads.
+- [x] Restore ordered photos from raw and PIN-protected native backups and from SMS Import / Export MMS attachments after the original provider data is gone.
+- [x] Send a caption and several photos in one size-checked MMS, with an explicit option to send separately when the set is too large.
+- [x] Offer per-chat group MMS for text, explain member visibility, and route incoming replies by membership.
+- [x] Play, pause, resume, and save incoming audio clips from the conversation.
