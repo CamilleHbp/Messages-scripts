@@ -2312,3 +2312,8 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Explain failed scheduled sends, preserve recoverable queue entries, and retry a radio-off SMS exactly once after service returns.
 
 - [x] Match Fossify’s picture MMS submission headers and multipart references. `test-mms-picture-submission.sh` reads the staged request from the debug app on an emulator and checks that a size-compliant PNG arrives in the PDU unchanged.
+
+- [x] Track every segment and attempt of direct SMS, confirm final network delivery reports, and refresh delivery labels when their setting changes.
+- [x] Exclude blocked group members from picture submissions and explain when every recipient is blocked.
+- [x] Route SMS notifications and their actions to the stored conversation ID when a private chat and group share an address.
+- [x] Forward selected text and pictures to the original group thread and show the group’s recipient count in the picker.
