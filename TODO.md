@@ -2260,3 +2260,8 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Exclude blocked group members from picture submissions and explain when every recipient is blocked.
 - [x] Route SMS notifications and their actions to the stored conversation ID when a private chat and group share an address.
 - [x] Forward selected text and pictures to the original group thread and show the group’s recipient count in the picker.
+
+- [x] Retain transient and unreadable incoming MMS, retry with backoff, and offer Retry after restarting. Complete the original provider row once.
+- [x] Trash the message named by its notification and keep newer notifications available. Reply using the chat override or receiving SIM.
+- [x] Show the SMS part count for multipart drafts, including Unicode, on the selected SIM.
+- [x] Import incoming photos in presentation order and open, save, or forward a chosen picture, including photos from previously imported messages.

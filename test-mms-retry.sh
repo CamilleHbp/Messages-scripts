@@ -103,22 +103,17 @@ else
     pass 'download completion handled without a crash'
 fi
 
-# Only an AUTO_RETRY outcome stays in the backoff map. Every other outcome must
-# release the row so the next rescan is free to try again; the old flat cooldown
-# held every row for five minutes regardless of the outcome.
-if [[ "${CLASSIFIED:-}" == *"retrying"* ]]; then
-    info "outcome is transient, so the row correctly stays in backoff"
+# A rescan preserves a backoff, manual decision, or terminal result even
+# after the process holding the original download callback has exited.
+adb_ shell am force-stop "$PKG" >/dev/null
+adb_ logcat -c >/dev/null
+adb_ shell am start -n "$ACT" >/dev/null
+sleep 4
+EARLY=$(adb_ logcat -d | grep -c "MMS download requested for content://mms/$ID1 " || true)
+if [[ "${EARLY:-0}" == 0 ]]; then
+    pass 'a restart preserves the download decision'
 else
-    adb_ shell input keyevent KEYCODE_HOME >/dev/null 2>&1
-    adb_ logcat -c >/dev/null 2>&1 || true
-    adb_ shell am start -n "$ACT" >/dev/null
-    sleep 6
-    ELIGIBLE=$(adb_ logcat -d 2>/dev/null | grep -c "MMS download requested for content://mms/$ID1 " || true)
-    if [ "${ELIGIBLE:-0}" -ge 1 ]; then
-        pass 'non-transient outcome released the row from backoff'
-    else
-        fail 'row still in backoff after a non-transient outcome'
-    fi
+    fail 'the app started another download immediately after restart'
 fi
 
 info "The downloader must survive a provider with no pending rows"
