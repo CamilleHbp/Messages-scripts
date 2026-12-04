@@ -2271,3 +2271,9 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Send a caption and several photos in one size-checked MMS, with an explicit option to send separately when the set is too large.
 - [x] Offer per-chat group MMS for text, explain member visibility, and route incoming replies by membership.
 - [x] Play, pause, resume, and save incoming audio clips from the conversation.
+
+- [x] Display the platform reason for failed MMS sends and retain the Android and HTTP codes in message details.
+- [x] Schedule an album with its caption and SIM, cancel it, and deliver it once after removing the source photos and rebooting.
+- [x] Send a selected contact as a vCard and open received cards in the contact editor.
+- [x] Play, pause, resume, and save incoming video in its original format.
+- [x] Preview a shorter SMS only when the selected SIM reports fewer parts, and retain the original wording until accepted.
