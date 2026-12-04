@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# The "Start chat" pill must keep the accent pair (#347 feedback round): the
-# theme's primary fills the pill and onPrimary reads on it, in every seeded
-# theme and under the wallpaper scheme alike, matching Google Messages.
-# The old secondary-container surface read as a grey mismatch next to the
-# wallpaper's accent.
+# The start-chat accent pair must read from the scheme in every seeded theme.
+# The pair (primaryContainer + its content role) is shared by the Start chat
+# FAB, the Create group pill and Next, so a second accent cannot creep in — the
+# Create group pill used to keep Google Messages' fixed cyan.
 #
-# Diagnostics reports the pair the FAB actually paints with, so this is checked
+# Diagnostics reports the pair those controls paint with, so this is checked
 # without a screenshot: light/dark/amoled each have a fixed seeded pair.
 #
 # Run: scripts/test-start-chat-colours.sh

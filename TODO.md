@@ -6913,3 +6913,112 @@ alone: `test-grouped-notifications.sh` still asserts `number=1` (stale since
 #345 made the number the unread *message* count), and
 `test-notification-posts.sh` reads `cmd notification list`, which does not exist
 before API 33.
+
+## #604 follow-ups: the badge described the shade, not the database (2026-12-05)
+
+Two parts of the #604 report were still open after the restore fix.
+
+**The badge.** The launcher icon sums the `number` on the app's live
+notifications, so unread messages with no card counted for nothing: a restore
+brings back threads that never had a card on this phone, and a force-stop (or
+any cleaner that does one) makes Android cancel the app's notifications with
+nothing re-posting them until the next reboot or update.
+
+- `BadgePolicy.shouldRepost` owns the decision (unread > 0, not cleared by the
+  user, and — on the app-start pass — not already live).
+- `NotificationHelper.repostUnread(context, onlyMissing)` posts through
+  `show(…, conversationId = row.conversationId)`, so a group re-posts on its own
+  conversation instead of the sender's private thread.
+- `MessagesApplication` runs the app-start pass (waiting for a first run's
+  provider sync), and `MainActivity.syncBadgeAfterImport` rebuilds the badge
+  after every successful import — cancelling the old cards first when the mode
+  replaced the database, whose ids no longer mean the same chats.
+- Pinned by `BadgePolicy.shouldRepost` unit tests,
+  `BadgeAndBackupWiringTest`, and `scripts/test-badge-sync.sh`. Verified
+  honestly: with the app-start call removed and the APK reinstalled it reports
+  **7 passed, 1 failed** (the cold start leaves the shade empty); restored,
+  **8 passed, 0 failed**.
+
+**Backups across versions.** The schema only moves forward. An older backup
+already upgraded in place, but a *newer* one was swapped in, and
+SQLiteOpenHelper refuses to open it — the live database became unreadable and
+the next launch parked it, which is the shape of "my backup was rejected"
+(a 1.0.34 backup into 1.0.33 is exactly this, and a shipped 1.0.33 cannot be
+taught to read it).
+
+- `BackupSchema` reads the file's `user_version` before anything is touched and
+  routes a newer file through the row-wise merge, which only reads the columns
+  this build knows; "Restore (replace all)" clears the history inside that same
+  transaction, so a failed import rolls back instead of leaving nothing.
+- Pinned by `BackupSchemaTest`, `BadgeAndBackupWiringTest`, and
+  `scripts/test-backup-version-compat.sh`: it crafts a real v33 file (v35 minus
+  the v34 column and the v35 table) and a v36 file with a marker thread. Verified
+  honestly: with the newer-file branch removed and the APK reinstalled it
+  reports **16 passed, 3 failed** (the live database became v36, the restart
+  lost the history, the app crashed); restored, **19 passed, 0 failed**.
+
+`scripts/test-restore-state.sh` gained a fifth step: after the merge, the
+restored thread posts its unread count as the badge number (13 passed).
+
+## Start-chat flow: its own page colour and a second accent (2026-12-05)
+
+The New conversation and New group screens painted `surfaceContainer`, a step
+lighter than the conversation list's `background`, so opening them from the list
+landed on a grey slab that did not match the app. The Create group pill was a
+fixed Google Messages cyan and Next was `primary`, so the flow had two accents
+of its own.
+
+- `startChatPage` = `background`, used by New conversation, New group and Name
+  this group (Scaffold and top bar), so the flow opens on the list's page in
+  every mode: light #F8F9FC, dark #131314, AMOLED #000000, dynamic = the
+  wallpaper's page.
+- `startChatListRow` dark branch `surface` → `surfaceContainer` (#1E1F20; AMOLED
+  #111111), because the rows would otherwise vanish into the darker page. Light
+  keeps the white card; New conversation's 2dp separators paint the page role.
+- Create group and Next now use `startChatContainer`/`startChatContent`, the
+  Start chat FAB's pair; the fixed `startChatAction`/`onStartChatAction` cyan
+  pair is gone. Name this group's Done stays `primary`.
+- Diagnostics gained `Resolved start-chat page: #RRGGBB`, resolved through the
+  same role the screens paint with; the existing `Resolved Start chat colours`
+  now documents the pair the FAB, Create group and Next share.
+- Tests: `StartChatColorRolesTest` (page role, shared action pair, contrast),
+  `StartChatSurfaceColorTest` (new dark/AMOLED row values),
+  `ResolvedStartChatPageTest`, and `scripts/test-start-chat-background.sh` —
+  light/dark/AMOLED/dynamic assert the flow's page equals the list's.
+
+Verified honestly: with `startChatPage` pointed back at `surfaceContainer` and
+the APK reinstalled, `test-start-chat-background.sh` reports **3 passed,
+4 failed** (one per mode); restored, **7 passed, 0 failed**.
+`test-start-chat-colours.sh` (3/3) and `test-dynamic-theme.sh` (5/5) stay green.
+The buttons' fill is pinned by the source assertions; a UI dump cannot read a
+pixel, so the on-device checks cover the resolved pair and its contrast.
+
+## Avatar initials sat on the circle's bottom edge (2026-12-05)
+
+Reported with a screenshot of a two-member group's chat header: the "P" and "A"
+sat on the bottom edge of their dots. Measured from the image: the pair itself
+was centred against the title (both centres y=43), but each glyph sat ~6dp below
+its dot's centre.
+
+`PersonAvatar` styled the initial as `titleLarge.copy(fontSize = …)`, which kept
+the style's **28sp line height**. On the two-initial dot (0.62 × 36dp = 22.3dp)
+the ~10sp glyph was laid at the bottom of that line box, so the letter rested on
+the circle's edge. The same line sized the glyph with `.sp` from the dp value, so
+a larger accessibility font scale grew the letter out of its circle.
+
+- `avatarInitialTextSize` computes the glyph from the circle's pixels through the
+  density, so it is font-scale independent.
+- The initial's `lineHeight` is `TextUnit.Unspecified`, so the line box hugs the
+  glyph and the parent Box's centring actually centres the letter.
+- `PersonAvatar` logs the measured layout (`AvatarGlyph key=… circle= box= cap=`,
+  all dp) through the same layout result it draws with; the letter's position
+  cannot be read from a UI dump, so the script asserts this line.
+- Tests: `AvatarInitialTest` (font-scale independence, the fractional size, the
+  cleared line height, the probe) and `scripts/test-avatar-initials.sh` — seeds a
+  two-member group, opens its chat, requires both dots to report a text box that
+  fits and ink within 12% of the dot's centre.
+
+Verified honestly: with the old style restored and the APK reinstalled,
+`test-avatar-initials.sh` reports **7 passed, 4 failed** (ink at 19.94dp on a
+14.88dp centre, and 19.41dp on 11.16dp); restored, **11 passed, 0 failed**
+(14.85 vs 14.88, 10.87 vs 11.16).

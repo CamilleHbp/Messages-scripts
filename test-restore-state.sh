@@ -32,6 +32,14 @@ BLOCKED="+15551234043"
 
 sql() { adb_ shell "run-as $PKG sqlite3 databases/messages.db \"$1\"" 2>/dev/null | tr -d '\r'; }
 
+# The number one notification carries; the launcher sums these for the badge.
+number_for_id() {
+    adb_ shell "dumpsys notification --noredact" 2>/dev/null | tr -d '\r' | awk -v want="$1" -v pkg="$PKG" '
+        /NotificationRecord\(/ { i=($0 ~ ("pkg=" pkg)); if (i) { match($0, /id=[0-9-]+/); id=substr($0, RSTART+3, RLENGTH-3) } }
+        i && id == want && /^[[:space:]]+number=/ { gsub(/[^0-9]/, "", $0); print $0; exit }
+    '
+}
+
 purge_provider() {
     # An import mirrors its rows into the system SMS store, so a fixture left
     # there comes back on the next reconcile.
@@ -178,6 +186,20 @@ else
 fi
 
 check "the blocked thread is out of the inbox (not unread)" "$BLOCKED" unread_count 0
+
+info "5. The restored unread reaches the launcher badge"
+# A restored thread never had a card on this phone, and the badge is the sum of
+# the live cards, so the import has to post one with its unread count (#604).
+CID=$(num "$UNREAD" id)
+N=""
+for _ in $(seq 1 15); do
+    N=$(number_for_id "$CID")
+    [ "$N" = "2" ] && break
+    sleep 1
+done
+[ "$N" = "2" ] \
+    && pass "the restored thread posted its unread count ($N)" \
+    || fail "no notification with number 2 for the restored thread (got '${N:-none}')"
 
 echo
 echo "Result: $PASS passed, $FAIL failed"
