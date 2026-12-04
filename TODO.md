@@ -2230,3 +2230,4 @@ subscription, invalidated on resume so a SIM swap is picked up.
   dimensions. The assertion has to come from what the composer actually wrote,
   which is why `MmsComposer` logs the source -> encoded dimension transition.
 
+- [x] Match Fossify’s picture MMS submission headers and multipart references. `test-mms-picture-submission.sh` reads the staged request from the debug app on an emulator and checks that a size-compliant PNG arrives in the PDU unchanged.
