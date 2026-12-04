@@ -2334,3 +2334,9 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Send a selected contact as a vCard and open received cards in the contact editor.
 - [x] Play, pause, resume, and save incoming video in its original format.
 - [x] Preview a shorter SMS only when the selected SIM reports fewer parts, and retain the original wording until accepted.
+
+- [x] Apply notification preview preferences to expanded history and pictures and remove an exposed preview when privacy increases.
+- [x] Edit a queued message’s caption, time, and photos while preserving the original on cancel and rejecting stale edits.
+- [x] Share a vCard from Android Contacts, select its recipient, and preview the names and phone numbers that will be sent.
+- [x] Explain SMS failures in the chat and message details and retain the platform error code.
+- [x] Retry a failed photo album as one smaller MMS using the original recipients, caption, photo order, and SIM.
