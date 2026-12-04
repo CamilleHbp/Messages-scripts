@@ -51,7 +51,7 @@ wait_for_text "$name" 4 || fail 'group missing from forwarding search'
 wait_for_text '2 people' 3 || fail 'group recipient count missing'
 tap_text '2 people'
 for attempt in {1..20}; do
-    recipients=$(db "SELECT group_concat(address,'|') FROM (SELECT json_extract(e.value,'$.address') AS address FROM messages m,json_each(m.recipient_sends) e WHERE m.conversation_id=$group_id AND m.body='$marker-text' ORDER BY address);")
+    recipients=$(db "SELECT group_concat(address,'|') FROM (SELECT json_extract(e.value,'$.address') AS address FROM messages m,json_each(NULLIF(m.recipient_sends,'')) e WHERE m.conversation_id=$group_id AND m.body='$marker-text' ORDER BY address);")
     mid=$(db "SELECT id FROM messages WHERE conversation_id=$group_id AND body='$marker-photo';")
     [[ "$recipients" == "$primary|$second" && -n "$mid" ]] && break
     sleep 1

@@ -1,31 +1,25 @@
 #!/usr/bin/env bash
-# Regression for #285: an incoming-message notification offers a Delete action
-# that moves the newest message of that conversation to Trash (so it stays
-# recoverable) and dismisses the notification.
-#
-# The action is a broadcast to DeleteMessageReceiver, which is
-# android:exported="false" because it mutates the telephony database. The shell
-# can therefore only reach it as root on this AOSP image; the notification's
-# own record is inspected with `dumpsys notification` to prove the action is
-# actually attached to what the user sees.
+# The notification action moves its displayed incoming message to Trash.
 source "$(dirname "$0")/env.sh"
 
 PASS=0; FAIL=0
 ok()  { echo "[PASS] $1"; PASS=$((PASS + 1)); }
 bad() { echo "[FAIL] $1"; FAIL=$((FAIL + 1)); }
 
-MARK="notifdel$(date +%s)"
-NUM="+1555$(( (RANDOM % 9000) + 1000 ))"
-
-adb_ root >/dev/null 2>&1
-adb_ wait-for-device; sleep 1
-
-sql() { adb_ shell "sqlite3 /data/data/$PKG/databases/messages.db \"$1\"" 2>/dev/null | tr -d '\r'; }
+[[ "$ANDROID_SERIAL" == emulator-* ]] || exit 1
+MARK="notifdel$(date +%s)$$"
+NUM="+1555$(printf '%07d' "$(( ($(date +%s) + $$) % 10000000 ))")"
+role=$(adb_ shell cmd role get-role-holders --user 0 android.app.role.SMS | tr -d '\r')
+sql() { printf '.timeout 5000\n%s\n' "$1" | adb_ shell -T "run-as $PKG sqlite3 databases/messages.db" | tr -d '\r'; }
+[[ "$(sql "SELECT COUNT(*) FROM conversations WHERE address='$NUM'")" == 0 ]] || exit 1
 
 cleanup() {
-    sql "DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE address='$NUM');" >/dev/null 2>&1
-    sql "DELETE FROM conversations WHERE address='$NUM';" >/dev/null 2>&1
-    adb_ shell cmd statusbar collapse >/dev/null 2>&1
+    adb_ shell content delete --uri content://sms --where "\"body='$MARK hello'\"" >/dev/null
+    sql "PRAGMA foreign_keys=ON; DELETE FROM conversations WHERE address='$NUM'; DELETE FROM participants WHERE normalized_destination='$NUM';" >/dev/null
+    if [[ "$role" != "$PKG" ]]; then
+        adb_ shell cmd role remove-role-holder --user 0 android.app.role.SMS "$PKG" >/dev/null
+        [[ -z "$role" ]] || adb_ shell cmd role add-role-holder --user 0 android.app.role.SMS "$role" >/dev/null
+    fi
 }
 trap cleanup EXIT
 
@@ -35,7 +29,8 @@ adb_ shell pm grant "$PKG" android.permission.RECEIVE_SMS 2>/dev/null
 
 info "Post a notification for an incoming message"
 adb_ shell am force-stop "$PKG"; sleep 1
-adb_ shell am start -n "$ACT" >/dev/null 2>&1; sleep 4
+adb_ shell am start -W -n "$ACT" >/dev/null 2>&1
+adb_ shell input keyevent KEYCODE_HOME
 for _ in $(seq 1 3); do
     adb_ emu sms send "$NUM" "$MARK hello" >/dev/null 2>&1
     for _ in $(seq 1 10); do
@@ -57,9 +52,9 @@ else
 fi
 
 info "Invoke the action: move the message to Trash"
-adb_ shell am broadcast -n "$PKG/.sms.DeleteMessageReceiver" \
+adb_ shell run-as "$PKG" am broadcast --user 0 -n "$PKG/.sms.DeleteMessageReceiver" \
     -a com.anindra.messages.NOTIFICATION_DELETE \
-    --es address "$NUM" --ei notif_id "$CONVO_ID" >/dev/null 2>&1
+    --es address "$NUM" --el notification_conversation_id "$CONVO_ID" --el notification_message_id "$MSG_ID" --ei notif_id "$CONVO_ID" >/dev/null 2>&1
 for _ in $(seq 1 10); do
     DELETED_AT=$(sql "SELECT deleted_at FROM messages WHERE id=$MSG_ID;")
     [ -n "$DELETED_AT" ] && [ "$DELETED_AT" != "0" ] && break

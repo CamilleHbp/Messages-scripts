@@ -57,8 +57,9 @@ for _ in $(seq 1 10); do
 done
 check test "$(sql "SELECT unread_count FROM conversations WHERE id=$direct;")" = 0
 check test "$(sql "SELECT unread_count FROM conversations WHERE id=$group;")" = 1
+mid=$(sql "SELECT id FROM messages WHERE body='$mark-private';")
 adb_ shell run-as "$PKG" am broadcast --user 0 -a com.anindra.messages.NOTIFICATION_DELETE -n "$PKG/.sms.DeleteMessageReceiver" \
-    --es address "$a" --el notification_conversation_id "$direct" --ei notif_id "$direct" >/dev/null
+    --es address "$a" --el notification_conversation_id "$direct" --el notification_message_id "$mid" --ei notif_id "$direct" >/dev/null
 for _ in $(seq 1 10); do
     [[ "$(sql "SELECT deleted_at>0 FROM messages WHERE body='$mark-private';")" == 1 ]] && break
     sleep 0.3
