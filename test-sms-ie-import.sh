@@ -12,6 +12,7 @@
 # holding data you care about.
 source "$(dirname "$0")/env.sh"
 set -euo pipefail
+[[ "$ANDROID_SERIAL" == emulator-* ]] || exit 1
 
 PASS=0
 FAIL=0
@@ -134,9 +135,9 @@ fi
 info "Restore (replace) wipes the existing history first"
 # A canary stands in for the user's current messages: Restore must remove it,
 # while Merge above left it alone.
-db_sql "INSERT INTO conversations(address,name,snippet,timestamp) VALUES('$ADDR_IN','$ADDR_IN','canary',0);" >/dev/null 2>&1
-CANARY_CID=$(db_sql "SELECT id FROM conversations WHERE address='$ADDR_IN';")
-db_sql "INSERT INTO messages(conversation_id,body,timestamp,status) VALUES($CANARY_CID,'canary $MARK',0,'received');" >/dev/null 2>&1
+CANARY_ADDR="+15558802${MARK: -3}"
+CANARY_CID=$(db_sql "INSERT INTO conversations(address,name,snippet,timestamp) VALUES('$CANARY_ADDR','$MARK','canary',0); SELECT last_insert_rowid();")
+db_sql "INSERT INTO messages(conversation_id,body,timestamp,is_me,status) VALUES($CANARY_CID,'canary $MARK',0,0,'received');" >/dev/null
 [ "$(db_sql "SELECT COUNT(*) FROM messages WHERE body='canary $MARK';")" = "1" ] \
     && pass 'canary message present before Restore' || fail 'could not seed the canary'
 
@@ -146,7 +147,7 @@ RESTORED=""
 for _ in $(seq 1 25); do
     sleep 2
     RESTORED=$(db_sql "SELECT COUNT(*) FROM messages WHERE body LIKE 'smsie% $MARK';")
-    [ "${RESTORED:-0}" = "3" ] && break
+    [ "${RESTORED:-0}" = "3" ] && [ "$(db_sql "SELECT COUNT(*) FROM messages WHERE body='canary $MARK';")" = 0 ] && break
 done
 
 [ "$(db_sql "SELECT COUNT(*) FROM messages WHERE body='canary $MARK';")" = "0" ] \
