@@ -2346,3 +2346,9 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Copy selected messages as a chronological transcript with speakers and timestamps.
 - [x] Import and export blocked keywords from both settings layouts and merge with existing entries.
 - [x] Add and remove chosen conversations from launcher shortcuts and route each by conversation ID.
+
+- [x] Restore MMS audio, video and contact cards without the original provider.
+- [x] Attach a video and check its size against the sending SIM.
+- [x] Merge and export blocked numbers.
+- [x] Optionally return archived chats to the inbox on an incoming reply.
+- [x] Offer MMS for multipart one-to-one texts and display the transport before sending.
