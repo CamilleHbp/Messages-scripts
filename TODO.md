@@ -2310,3 +2310,5 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Verify actionable scheduled previews, dated cancellation confirmation, and rescheduling across both Back controls.
 
 - [x] Explain failed scheduled sends, preserve recoverable queue entries, and retry a radio-off SMS exactly once after service returns.
+
+- [x] Match Fossify’s picture MMS submission headers and multipart references. `test-mms-picture-submission.sh` reads the staged request from the debug app on an emulator and checks that a size-compliant PNG arrives in the PDU unchanged.
