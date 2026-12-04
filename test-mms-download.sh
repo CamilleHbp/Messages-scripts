@@ -109,11 +109,18 @@ else
 fi
 
 info "A staging file left behind by a finished transfer is cleaned up"
-LEFTOVER=$(adb_ shell "run-as '$PKG' ls cache 2>/dev/null | tr -d '\r'" | grep -c '^mms-recv-' || true)
-if [[ "$LEFTOVER" == "0" ]]; then
-    pass 'no staging file is left in the cache directory'
+# Other pending MMS may still be receiving bytes. Wait only for this test's
+# downloads to finish and release their own staging files.
+for i in {1..20}; do
+    LEFTOVER=$(adb_ shell run-as "$PKG" ls cache | tr -d '\r' |
+        grep -Ec "^mms-recv-($PDU_ID|$PDU_B)(-[[:alnum:]-]+)?[.]dat$" || true)
+    [[ "$LEFTOVER" == 0 ]] && break
+    sleep 0.5
+done
+if [[ "$LEFTOVER" == 0 ]]; then
+    pass 'both test downloads released their staging files'
 else
-    fail "$LEFTOVER staging file(s) left in the cache directory"
+    fail "$LEFTOVER staging file(s) still belong to the two test downloads"
 fi
 
 printf 'PASS=%s FAIL=%s\n' "$PASS" "$FAIL"
