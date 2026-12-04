@@ -2239,3 +2239,19 @@ subscription, invalidated on resume so a SIM swap is picked up.
 
 - [x] Verify the visible Cancel and remaining seconds alongside the draft at enlarged font sizes.
 - [x] Verify the shared General settings delay, inbox countdowns and cancellation or dispatch of text and pictures across navigation.
+
+### Conversation scheduled-message tray
+
+- [x] Two visible schedules, chronological overflow, reschedule, send-now, cancellation, and conversation isolation.
+- [x] ScheduledTrayTest and ScheduledDeliveryWiringTest; app JVM suite: 885 tests passed.
+- [x] test-scheduled-tray.sh: 17 checks passed; baseline failed the collapsed-tray assertion.
+
+### Compact scheduled-message tray
+
+- [x] One scheduled message with inline +N overflow; hidden messages remain accessible in the queue sheet.
+- [x] ScheduledTrayTest updated for one visible slot and promotion after removal; 885 app JVM tests passed.
+- [x] test-scheduled-tray.sh asserts one visible row and inline overflow; failed on the previous two-row APK and passed all 18 checks on the compact build.
+
+- [x] Verify actionable scheduled previews, dated cancellation confirmation, and rescheduling across both Back controls.
+
+- [x] Explain failed scheduled sends, preserve recoverable queue entries, and retry a radio-off SMS exactly once after service returns.
