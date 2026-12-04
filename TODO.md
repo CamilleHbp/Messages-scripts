@@ -2283,3 +2283,9 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Share a vCard from Android Contacts, select its recipient, and preview the names and phone numbers that will be sent.
 - [x] Explain SMS failures in the chat and message details and retain the platform error code.
 - [x] Retry a failed photo album as one smaller MMS using the original recipients, caption, photo order, and SIM.
+
+- [x] Customize Android notification sounds per conversation while preserving mute and privacy settings.
+- [x] Screen SMS and MMS from unknown senders into Spam & blocked and allow recovery.
+- [x] Copy selected messages as a chronological transcript with speakers and timestamps.
+- [x] Import and export blocked keywords from both settings layouts and merge with existing entries.
+- [x] Add and remove chosen conversations from launcher shortcuts and route each by conversation ID.
