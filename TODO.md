@@ -1,5 +1,112 @@
 # TODO
 
+## A chat's toolbar showed a placeholder before the conversation (2026-12-05)
+
+Reported: opening a group showed a blue silhouette and no title for a moment,
+then swapped to the group's avatar and name. `ChatScreen` collected
+`conversationById` with `initial = null`, and that flow answers on the IO
+dispatcher, so the first frames drew `ConversationAvatar("?", "?")` — a
+silhouette — and an empty title.
+
+`Repository.conversations()` now keeps the rows it read (`cachedConversation`),
+and `ChatScreen` seeds its state from that copy
+(`mutableStateOf(vm.cachedConversation(conversationId))`) before collecting the
+flow. Opening from the list — the reported path — paints the real toolbar on the
+first frame; the flow still keeps it current. A cold open that never composed
+the list (a notification) can still show the placeholder for a frame.
+
+Tests: `ChatHeaderSeedTest` and `test-chat-header-seed.sh` (seeds a group, opens
+it from the list and reads `ChatHeader: conversation=… seeded=…`). Red with the
+null seed **1/1** (`seeded=false`), green after **2/0**.
+`test-group-avatar-photo.sh` 3/0, `test-contact-details-group.sh` 4/0,
+`test-contact-photo-duplicate.sh` 5/0, `test-image-cache.sh` 9/0,
+`testDebugUnitTest` green.
+
+## A group's icon showed member initials, not their photos (2026-12-05)
+
+Reported: Carlos Diaz was saved with a picture, but the group's icon (and the
+details header) showed the letter "C" for him. `ConversationAvatar` keyed each
+slot of the composite on the generated title plus the initial ("Alex, Carlos
+DiazC"), which is not a phone number, so `PersonAvatar`'s contact lookup always
+missed and fell back to the letter.
+
+`Conversation` now carries `members` — the group's `conversation_recipients`, in
+the order `ensureGroupTitle` joins their names — read by the conversation
+queries as one `group_concat` subquery. Each avatar slot draws through the
+member's address, so it gets that member's photo and colour; the name-based key
+remains the fallback when no member list is supplied. The list, chat header and
+details header all pass it, and the one Contacts pass warms member addresses
+too. A picture the user chose for the group now replaces the composite for any
+group size (it used to be ignored once the group had two members).
+
+Tests: `GroupAvatarPhotoTest` (slot mapping, fallback keys, plumbing) and
+`test-group-avatar-photo.sh` — seeds a two-member group whose first member has a
+photo and no 1:1 thread, so only the group icon can request that picture. Red
+before **2/1** (no thumbnail fetched), green after **3/0**.
+`test-contact-details-group.sh` 4/0, `test-contact-photo-duplicate.sh` 5/0,
+`test-image-cache.sh` 9/0, `testDebugUnitTest` green.
+
+## A group's details opened as one member's 1:1 page first (2026-12-05)
+
+Reported from the group chat: tapping the title showed Alex's contact page
+(avatar, number, Call/Contact, Block number) and then swapped to the group page.
+`ContactDetailsScreen` seeded `recipients` with `listOf(address)` — the
+conversation's primary recipient — so the first composition decided
+`isGroup=false`; the real list arrived from `conversation_recipients` a moment
+later and recomposed the page.
+
+The recipient list now starts `null` and the body is gated on it: while it is
+unknown the screen renders only the real app bar (so Back works) instead of
+guessing. The loaded list keeps the page stable when a membership edit bumps
+`membershipRevision`.
+
+Tests: `ContactDetailsWiringTest.aGroupWaitsForItsMembersBeforeChoosingTheGroupLayout`
+and `test-contact-details-group.sh` — it seeds two saved members and a group
+conversation, opens the chat, taps the header and reads the shape the screen
+reports (`ContactDetails: conversation=… recipients=… group=…`). A group must
+never log `group=false`: red on the old seeding **3/1** (`recipients=1
+group=false`), green after the fix **4/0**. `test-contact-photo-duplicate.sh`
+5/0 and `test-image-cache.sh` 9/0 still pass.
+
+## Contact photos came up as initials on a real phone (2026-12-05)
+
+Reported as "contact photos are not loading". The list fills
+`ContactPhotoStore` in one Contacts pass (`Repository.refreshContactPhotos`),
+and that pass resolved each address through `ContactLookup.avatarFor` ->
+`match()`, which returns null unless exactly one contact owns the number. A real
+phone book keeps the same person twice (a synced copy, a merged raw contact), so
+those numbers resolved to nothing and the batch stored "no photo" (`||now`).
+`PersonAvatar` treats any stored value as a hit, so it never reached its
+permissive `phone_lookup` fallback and stayed an initial even though one of the
+copies had a picture. The demo AVD has no duplicate numbers, which is why it
+looked fine there. On the reported phone, 55 of 117 saved-contact conversation
+addresses were owned by more than one contact id, 32 of them with a photo on one
+id.
+
+`ContactLookup.photoFor` is now the one resolver. It takes every index entry for
+the number (tail + the same compatibility test `match()` uses, without the
+single-owner requirement) and accepts a picture from any copy, so the duplicate
+case costs no extra provider query. The provider's `phone_lookup` is consulted
+only for a tail that belongs to a number that comparison could not read — a
+foreign trunk prefix or an odd format — so an unsaved address never puts a
+provider query on every row of a long list. `PersonAvatar` and the batch both
+call it, so the two cannot disagree.
+
+Two related fixes: `ContactLookup.index()` no longer caches a read that threw
+(a `SecurityException` before READ_CONTACTS was granted pinned an empty index
+for the whole process), and the READ_CONTACTS grant drops the cached index and
+the stored negatives before reloading the roster, so a first-run user does not
+need a restart to see photos.
+
+Tests: `ContactPhotoResolveTest` (the photo row wins over a photo-less
+duplicate, a number with no photo stays unresolved, the failed read is not
+cached), updated anchors in `ContactPhotoBatchTest`, `ContactAvatarLoadingTest`
+and `ContactRefreshWiringTest`; `testDebugUnitTest` green.
+`test-contact-photo-duplicate.sh` seeds one number on two contacts (a photo on
+one) and asserts the batch's store entry keeps the URI and the chat header
+fetches the thumbnail: red on the old build **3/1** (store `||…`), green after
+the fix **5/0**. `test-image-cache.sh` still 9/0.
+
 ## Reply nudges removed (2026-12-04)
 
 Reply nudges are gone. The feature was not requested by any user (#484 was
