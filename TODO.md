@@ -25,6 +25,51 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## #613 an MMS the carrier cannot serve is given up on (2026-12-06)
+
+v1.0.34 showed the reporter a "Downloading message" notice that kept coming
+back. The notice was new (#477); the loop was older. The automatic attempt
+count lived in a map in `MmsDownloader`, and `requestPending` cleared every row
+that had reached `MAX_AUTO_ATTEMPTS`, so every launch, WAP push and background
+re-check handed the same message three more attempts — three more notices —
+while `MmsRetry.shouldRetryNow` kept retrying past the budget on the 15-minute
+cooldown for as long as the process lived. Nothing was terminal: the row stayed
+`m_type=130`, nothing ever said the message would not arrive, and the app
+decided on the user's behalf that it should keep asking.
+
+- `MmsDownloadBudget` (new, `data/`): the attempt count and a `failed` flag per
+  announced row, JSON in SharedPreferences, pruned to the rows the provider
+  still announces and capped at 32 entries. It outlives the process, which is
+  the whole point — a budget that forgets itself is a cooldown.
+- `MmsRetry.shouldRetryNow` no longer retries past the budget. `WAIT_FOR_DATA`
+  stays outside it, because nothing was attempted.
+- `MmsDownloader`: the sweep skips a given-up row; a terminal outcome or a
+  spent budget ends the loop, logs `will not be fetched again after N
+  attempt(s)`, and posts the failure notice. `retryFailed` clears the budget and
+  is the only thing that does.
+- `MmsDownloadNotice.fail`: one quiet, non-ongoing notice on its own
+  `mms_download_failed` channel — "Couldn't download message / Your carrier
+  reported an error. Tap to try again" — whose tap broadcasts
+  `MMS_DOWNLOAD_RETRY` to `MmsDownloadReceiver`. Strings in all 13 locales.
+- `MmsDownloadProbe`, armed only by `--ez mms_download_probe true --ei
+  mms_download_probe_row <pdu id> --ei mms_download_fail_next 3
+  --ei mms_download_result 4 --ei mms_download_http 504
+  --ei mms_download_retry_ms 0` in a debug build: reports the result a failing
+  carrier would for one seeded row, because an emulator has no MMSC to produce
+  a 504 from.
+
+Tests: `MmsDownloadBudgetTest` (13), `MmsDownloadGiveUpTest` (4, wiring) and
+`MmsRetryTest` updated. `test-mms-download-giveup.sh` (11 checks) seeds an
+`m_type=130` row, drives three 504s, then asserts exactly three requests, the
+give-up line, the failure notice replacing the spinner, no fourth request after
+a relaunch, and the tap re-arming exactly one. With the old "fresh budget on
+every sweep" put back, the run fails on the relaunch and on the notice.
+
+`test-mms-download-notice.sh` fails on `Pixel_AOSP10_AOSP29` independently of
+this change: `downloadMultimediaMessage` throws there (`MMS download request
+failed for content://mms/N: null`), so no notice is ever posted. Verified
+against a build from before the fix.
+
 ## A chat's toolbar showed a placeholder before the conversation (2026-12-05)
 
 Reported: opening a group showed a blue silhouette and no title for a moment,
