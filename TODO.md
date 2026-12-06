@@ -25,6 +25,43 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## The MMS report says what happened, in words (2026-12-06)
+
+#613's author read `result code 4, http status 504` and had to guess what it
+meant. The codes stay — a maintainer greps for them — but every line now also
+says what they mean, how far the attempt budget has gone, and what the person
+reading it can do:
+
+```
+MMS content://mms/63: the transfer ended with result code 4 and HTTP 504
+  — a temporary problem, worth trying again
+MMS content://mms/63 failed (code 4), retrying in 30 second(s):
+  the carrier's server timed out (HTTP 504). Attempt 1 of 3.
+MMS content://mms/63 will not be fetched again after 3 attempt(s):
+  the carrier's server timed out (HTTP 504), result code 4.
+  Tap the "Couldn't download message" notification to try again.
+```
+
+- `MmsRetry.describeFailure` / `describeOutcome` / `describeDelay` hold the
+  words: "the carrier's server timed out (HTTP 504)", "the phone had no mobile
+  data", "the carrier has MMS turned off for this line", "30 second(s)".
+- `MmsDownloadBudget` now remembers the last result code and HTTP status per
+  row, so a report can name the failure instead of the attempt count alone.
+- `MmsDownloadStatus.describe` turns that state into one sentence per announced
+  message; `MmsDownloader.describePending` feeds it to Diagnostics.
+- Diagnostics gains a **--- MMS downloads ---** block before the raw activity
+  trace: either "Nothing is waiting to be downloaded." or one sentence per
+  message — still being fetched, or stopped and why, with the last attempt dated
+  ("12 minute(s) ago"). No address appears, because the report is public.
+
+Tests: `MmsDownloadStatusTest` (7) pins the sentences, the coarse dates and the
+"names nobody" property; `MmsRetryTest` covers the words and the delay;
+`MmsDownloadBudgetTest` covers the remembered failure; `DiagnosticsReportTest`
+covers the new block and the empty case. `test-mms-download-giveup.sh` now also
+asserts the give-up line names the reason and the next step, and a retrying line
+names the reason and which attempt it was (15 checks, green twice).
+`test-mms-diagnostics.sh` asserts the block is in the real sheet.
+
 ## Reports stopped naming recipients and message URLs (2026-12-06)
 
 Follow-up audit to the bubble fingerprint: two more lines carried data the

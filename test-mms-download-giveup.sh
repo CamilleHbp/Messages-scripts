@@ -44,13 +44,17 @@ BAD_RESULT=4
 
 provider() { adb_su "sqlite3 '$PROVDB' \"$1\"" | tr -d '\r'; }
 
-# One live record per posted notice, so the two channels can be told apart:
-# "mms_download_failed" must not be counted as the ongoing "mms_download" one.
+# One live record per posted notice. Filtered by the row's own notification id
+# (MmsDownloadNotice.idFor) as well as the channel: a notice this run never
+# cancelled — the retry step posts another one — would otherwise be counted by
+# the next run, and "mms_download_failed" must not pass as "mms_download".
 notice_count() {
-    local channel="$1"
+    local channel="$1" row="$2"
+    local id=$(( 7100 + row % 1000 ))
     adb_ shell dumpsys notification --noredact 2>/dev/null \
         | grep 'NotificationRecord(' \
         | grep 'pkg=com.anindra.messages' \
+        | grep -E "id=${id}[ ,)]" \
         | grep -Ec "channel=${channel}([^_]|$)" || true
 }
 
@@ -115,9 +119,31 @@ REQUESTS_AFTER=$(( $(request_count) - BASE_REQUESTS ))
     && ok "no further attempt followed the give-up" \
     || bad "requests kept going after the give-up (${REQUESTS_AFTER:-0})"
 
+info "Every line has to say what happened, not just which code it was"
+GIVEUP_LINE=$(adb_ logcat -d 2>/dev/null | tr -d '\r' \
+    | grep "content://mms/$PDU_ID will not be fetched again" | tail -1)
+case "$GIVEUP_LINE" in
+    *"timed out (HTTP 504)"*) ok "the give-up line names what the carrier answered" ;;
+    *) bad "the give-up line does not say what went wrong: '${GIVEUP_LINE:-none}'" ;;
+esac
+case "$GIVEUP_LINE" in
+    *"Tap the "*) ok "the give-up line says what the user can do about it" ;;
+    *) bad "the give-up line leaves the user with no next step" ;;
+esac
+RETRY_LINE=$(adb_ logcat -d 2>/dev/null | tr -d '\r' \
+    | grep "content://mms/$PDU_ID failed (code 4), retrying" | head -1)
+case "$RETRY_LINE" in
+    *"timed out (HTTP 504)"*) ok "a retrying line names the reason" ;;
+    *) bad "a retrying line does not name the reason: '${RETRY_LINE:-none}'" ;;
+esac
+case "$RETRY_LINE" in
+    *"Attempt 1 of 3"*) ok "a retrying line says how far the budget has gone" ;;
+    *) bad "a retrying line does not say which attempt it was" ;;
+esac
+
 info "The spinner is replaced by one failure notice"
-FAILED_NOTICES=$(notice_count "mms_download_failed")
-ONGOING=$(notice_count "mms_download")
+FAILED_NOTICES=$(notice_count "mms_download_failed" "$PDU_ID")
+ONGOING=$(notice_count "mms_download" "$PDU_ID")
 [ "${FAILED_NOTICES:-0}" -eq 1 ] \
     && ok "one 'could not download' notice is showing" \
     || bad "expected one failure notice, found ${FAILED_NOTICES:-0}"
@@ -148,13 +174,18 @@ info "Tapping the failure notice is the one thing that re-arms it"
 adb_ logcat -c >/dev/null 2>&1 || true
 adb_su "am broadcast -n $PKG/com.anindra.messages.sms.MmsDownloadReceiver \
     -a com.anindra.messages.MMS_DOWNLOAD_RETRY --el mms_row_id $PDU_ID" >/dev/null 2>&1
-sleep 3
-if adb_ logcat -d 2>/dev/null | grep -q "content://mms/$PDU_ID retry requested by the user"; then
+RETRIED=0
+for _ in $(seq 1 20); do
+    adb_ logcat -d 2>/dev/null | grep -q "content://mms/$PDU_ID retry requested by the user" \
+        && { RETRIED=1; break; }
+    sleep 0.5
+done
+if [ "$RETRIED" = "1" ]; then
     ok "the retry reached the downloader"
 else
     bad "the failure notice's retry did not reach the downloader"
 fi
-TAPPED=$(notice_count "mms_download_failed")
+TAPPED=$(notice_count "mms_download_failed" "$PDU_ID")
 [ "${TAPPED:-0}" -eq 0 ] \
     && ok "the failure notice is cleared once the user asks again" \
     || bad "the failure notice stayed after the retry (count=${TAPPED:-0})"

@@ -75,6 +75,12 @@ else
     bad "report has no MMS activity section"
 fi
 
+if grep -q -- "--- MMS downloads ---" "$TMP/ui.xml"; then
+    ok "the report says what is happening to each announced MMS"
+else
+    bad "no MMS downloads section: an announced message has no plain-language state"
+fi
+
 if grep -q "No MMS events recorded this session." "$TMP/ui.xml"; then
     ok "an idle session says so in words rather than showing an empty block"
 else
