@@ -25,6 +25,34 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## A sender's number reached the bubble fingerprint in Diagnostics (2026-12-06)
+
+Reported from a report dump: `Bubble icons: conversation_117
++94723889854|AVATAR|471ef3e7`. The shortcut signature was the display name,
+the picture marker and the icon hash joined with `|` — and a chat with no saved
+contact is *named* by the sender's number, so the number was printed into the
+report users paste into public issues.
+
+- `NotificationBubble.shortcutSignature` is now `AVATAR:<16 hex>`: the picture
+  marker stays readable (a report should still say whether a bubble drew a
+  photo or a monogram), the name is a SHA-256 digest. Equality is all the
+  republish check needs, so nothing reads the name back out.
+- `publishedShortcutIcons` fingerprints the *stored* value too, so an install
+  upgraded from a build that wrote the name in the clear does not print it
+  before each chat is next posted.
+- The `MmsStageProbe` debug line logged the recipient number; it now says
+  `to=set`.
+
+Tests: `BubbleContactRefreshTest` (5) pins the format, the digest stability and
+the "no name, no number" property, and that a legacy stored signature is
+fingerprinted rather than printed. `test-bubble-shortcut-privacy.sh` (6 checks)
+sends an SMS from a fresh number, waits for the shortcut, and reads what the
+platform actually holds: red on the old signature (`+15557777258|AVATAR|8e2c36a4`,
+4 FAIL), green after (6/0). `test-441-bubble-photo-back.sh` anchors moved from
+`|AVATAR|`/`|PHOTO|` to `AVATAR:`/`PHOTO:`; its photo assertions pass, its five
+remaining failures are API-29 ones the script does not target (it is written for
+Android 16 bubbles).
+
 ## #613 an MMS the carrier cannot serve is given up on (2026-12-06)
 
 v1.0.34 showed the reporter a "Downloading message" notice that kept coming

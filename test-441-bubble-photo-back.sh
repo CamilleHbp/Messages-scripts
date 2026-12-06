@@ -4,7 +4,7 @@
 #
 # Photo (fails on the build before the fix):
 #   * the shortcut publishes a fingerprint of the picture it draws,
-#   * adding a photo to the contact republishes that shortcut with a |PHOTO|
+#   * adding a photo to the contact republishes that shortcut with a PHOTO:
 #     fingerprint and a new one, and the avatar is rebuilt from the contact
 #     instead of the cached monogram,
 #   * the notification survives the refresh.
@@ -190,8 +190,8 @@ else
     bad "the shortcut carries no picture fingerprint, so a contact edit cannot be detected"
 fi
 case "$BEFORE" in
-    *"|AVATAR|"*) ok "before the edit the shortcut is a monogram ($BEFORE)" ;;
-    *) bad "expected a monogram fingerprint before the edit, got '${BEFORE:-none}'" ;;
+    *"AVATAR:"*) ok "before the edit the shortcut is a monogram ($BEFORE)" ;;
+    *) bad "expected an AVATAR: fingerprint before the edit, got '${BEFORE:-none}'" ;;
 esac
 
 info "Changing the contact's photo refreshes the bubble"
@@ -202,11 +202,11 @@ sleep 2
 AFTER=""
 for _ in $(seq 1 30); do
     AFTER=$(shortcut_extras "$CONVO")
-    case "$AFTER" in *"|PHOTO|"*) break ;; esac
+    case "$AFTER" in *"PHOTO:"*) break ;; esac
     sleep 1
 done
 case "$AFTER" in
-    *"|PHOTO|"*) ok "the shortcut was republished with the contact photo ($AFTER)" ;;
+    *"PHOTO:"*) ok "the shortcut was republished with the contact photo ($AFTER)" ;;
     *) bad "the shortcut still draws the old picture after the photo changed (${AFTER:-none})" ;;
 esac
 if [ -n "$BEFORE" ] && [ "$BEFORE" != "$AFTER" ]; then
