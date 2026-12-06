@@ -55,7 +55,8 @@ adb_ shell am start -n "$ACT" >/dev/null
 sleep 6
 
 LOGS=$(adb_ shell "logcat -d -s MmsDownload" 2>/dev/null | tr -d '\r' || true)
-if [[ "$LOGS" == *"MMS download requested for content://mms/$PDU_ID from $LOCATION"* ]]; then
+# The Content-Location is masked in the log: host kept, path dropped.
+if [[ "$LOGS" == *"MMS download requested for content://mms/$PDU_ID from http://mmsc.local/***"* ]]; then
     pass "app requested the MMS download for content://mms/$PDU_ID from its Content-Location"
 else
     fail "no download requested for content://mms/$PDU_ID from $LOCATION (dropped, or fetched from a made-up URL)"
@@ -72,7 +73,9 @@ adb_ shell logcat -c >/dev/null 2>&1 || true
 adb_ shell am broadcast -a android.provider.Telephony.WAP_PUSH_DELIVER -t application/vnd.wap.mms-message -n "$PKG/.sms.MmsReceiver" >/dev/null
 sleep 3
 PUSHLOGS=$(adb_ shell "logcat -d -s MmsDownload" 2>/dev/null | tr -d '\r' || true)
-if [[ "$PUSHLOGS" == *"MMS download requested for content://mms/$PDU_B from $LOCATION-b"* ]]; then
+# Both rows share a host, and the path is masked, so the request is matched on
+# the row it was made for rather than on the URL.
+if [[ "$PUSHLOGS" == *"MMS download requested for content://mms/$PDU_B "* ]]; then
     pass "WAP push requested the MMS download for content://mms/$PDU_B"
 else
     fail "WAP push was dropped: no download requested for content://mms/$PDU_B"

@@ -54,10 +54,13 @@ notice_count() {
         | grep -Ec "channel=${channel}([^_]|$)" || true
 }
 
-# Counted by the run's own Content-Location, not by logcat position: a buffer
-# clear races the app's writer, and a row id can be reused by the next run.
+# Counted by the row id, against a baseline taken after the buffer was cleared:
+# a row id can be reused by the next run, and `logcat -c` can race the app's
+# writer, so the absolute count alone is not trustworthy. The Content-Location
+# is not usable for this since it is masked in the log (a message handle is not
+# something a report should carry).
 request_count() {
-    adb_ logcat -d 2>/dev/null | grep "MMS download requested for" | grep -c "$MARKER" || true
+    adb_ logcat -d 2>/dev/null | grep -c "MMS download requested for content://mms/$PDU_ID " || true
 }
 
 cleanup() {
@@ -79,6 +82,7 @@ info "Three failed attempts must end in a report, not a fourth request"
 adb_ shell am force-stop "$PKG" >/dev/null 2>&1
 adb_ shell run-as "$PKG" rm -f shared_prefs/mms_download_budget.xml >/dev/null 2>&1 || true
 adb_ logcat -c >/dev/null 2>&1 || true
+BASE_REQUESTS=$(request_count)
 adb_ shell am start -n "$ACT" \
     --ez mms_download_probe true \
     --ei mms_download_probe_row "$PDU_ID" \
@@ -98,7 +102,7 @@ else
     bad "the download never gave up (budget not spent, or the give-up was not reported)"
 fi
 
-REQUESTS=$(request_count)
+REQUESTS=$(( $(request_count) - BASE_REQUESTS ))
 if [ "${REQUESTS:-0}" -eq 3 ]; then
     ok "exactly three attempts were made (count=$REQUESTS)"
 else
@@ -106,7 +110,7 @@ else
 fi
 
 sleep 2
-REQUESTS_AFTER=$(request_count)
+REQUESTS_AFTER=$(( $(request_count) - BASE_REQUESTS ))
 [ "${REQUESTS_AFTER:-0}" -eq "${REQUESTS:-0}" ] \
     && ok "no further attempt followed the give-up" \
     || bad "requests kept going after the give-up (${REQUESTS_AFTER:-0})"
@@ -122,11 +126,11 @@ ONGOING=$(notice_count "mms_download")
     || bad "the ongoing download notice is still showing (count=${ONGOING:-0})"
 
 info "A relaunch must not restart the loop"
-BEFORE_RELAUNCH=$(request_count)
+BEFORE_RELAUNCH=$(( $(request_count) - BASE_REQUESTS ))
 adb_ shell am force-stop "$PKG" >/dev/null 2>&1
 adb_ shell am start -n "$ACT" >/dev/null 2>&1
 sleep 6
-AFTER_RELAUNCH=$(request_count)
+AFTER_RELAUNCH=$(( $(request_count) - BASE_REQUESTS ))
 if [ "${AFTER_RELAUNCH:-0}" -eq "${BEFORE_RELAUNCH:-0}" ]; then
     ok "opening the app did not request the given-up message again"
 else

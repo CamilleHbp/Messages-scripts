@@ -25,6 +25,45 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## Reports stopped naming recipients and message URLs (2026-12-06)
+
+Follow-up audit to the bubble fingerprint: two more lines carried data the
+Diagnostics sheet — pasted into public issues — must not publish.
+
+```
+[send]pdu size=1185 from=insert-address-token to=+15557778597/TYPE=PLMN ...
+[download]requested row=36 attempt=1 location=http://mmsc.local/privacy1796569597
+```
+
+`to` is the recipients' own numbers. The Content-Location path names the
+message on the carrier's server — the string the #613 reporter had to redact by
+hand.
+
+`MmsReportText` (new, `spi/`) masks both for every reader: the logcat mirror,
+the recorder behind Diagnostics and the app's own download line.
+`SendPduFacts.fields()` masks `from`, `to` and part `cl` URLs. A number keeps
+its `+`, its `/TYPE=` suffix and its last four digits (two for a short code), so
+a wrongly addressed submission is still visible; a fetch URL keeps scheme, host
+and port and loses path and query, so a wrong MMSC is still visible. `cid:` and
+relative part identifiers are untouched — they are PDU-internal, and the
+submission trace is unreadable without them. `insert-address-token` stays as it
+is; it is a marker, not a person.
+
+Tests: `MmsReportTextTest` (10) pins both masks and their edges; the send,
+recorder and facade tests moved to the masked expectations.
+`test-mms-report-privacy.sh` (11 checks) sends a real MMS to a known number and
+drives a real download request: red on the unmasked build (`to=+15557778597`,
+`location=http://mmsc.local/privacy...`, 5 FAIL), green after.
+`test-mms-download-giveup.sh` counted requests by the Content-Location, which no
+longer appears in the log; it counts by row id against a baseline now.
+`test-mms-download.sh` anchors moved to the masked URL and match the WAP-push
+request by row.
+
+Still in a bug report by nature, not by this app: `dumpsys notification` holds
+live notification text, and `dumpsys shortcut` holds `shortLabel` (the chat's
+caption) and the bubble intent's `open_conversation_address`. Neither is in the
+Diagnostics text.
+
 ## A sender's number reached the bubble fingerprint in Diagnostics (2026-12-06)
 
 Reported from a report dump: `Bubble icons: conversation_117
