@@ -25,6 +25,41 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## A long press on the avatar opens a profile sheet (2026-12-07)
+
+The avatar in the list's top bar was the device profile photo or a silhouette,
+with nothing in the app to change either; a tap opened Settings and that was all
+it could do. Long-pressing it now opens a modal bottom sheet with a 112 dp
+preview and the one action that matters.
+
+- Sheet, not dialog: M3 asks for a sheet when the content is about what is on
+  screen rather than a short blocking decision, and this screen already uses
+  `ModalBottomSheet` for the conversation actions. Shape 28 dp top corners on
+  `surfaceContainerLow`, drag handle, full-width `Button` for "Add photo", a
+  `TextButton` for "Remove photo".
+- The pick goes through the system photo picker (`PickVisualMedia.ImageOnly`), so
+  no storage permission is involved.
+- `OwnerAvatarStore` copies the picked bytes into `files/owner/avatar` and keeps
+  the path, because a picker URI is a one-shot grant: storing it made the avatar
+  fall back to the silhouette after the process died. It also refuses a stored
+  path outside that folder, and bumps a Compose revision so the top bar repaints
+  on a pick.
+- Precedence lives in `OwnerAvatarStore.resolve`: picked photo, else device
+  profile photo, else silhouette — read by `OwnerAvatar`, so the sheet preview
+  and the top bar cannot disagree.
+- "Remove photo" is offered only when the app owns a photo: erasing a device
+  profile photo is not this app's to do.
+- Strings in all 13 locales; a `--es owner_avatar_probe <uri>` /
+  `--ez owner_avatar_clear true` debug probe, because the system picker cannot
+  be driven from a script.
+
+Tests: `OwnerAvatarStoreTest` (11) and `OwnerAvatarWiringTest` (5) in
+`testDebugUnitTest`; `@PreviewLightDark` for both sheet states and for the sheet
+surface (`OwnerAvatarPreviews`). `test-owner-avatar.sh` (11 checks) long-presses
+the avatar, asserts the sheet and which actions it offers, stores a probe image
+and reads the file back through `run-as`: red on the pre-feature build **4/7**,
+green after **11/0**.
+
 ## The download notice is a notification category the user owns (2026-12-06)
 
 Second half of #613: the spinner had no switch of its own. Android's per-app
