@@ -25,6 +25,37 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## The download notice is a notification category the user owns (2026-12-06)
+
+Second half of #613: the spinner had no switch of its own. Android's per-app
+notification settings (Settings -> Notifications -> Manage notification
+channels) now lists two categories beside Direct messages / Group messages /
+Unknown senders:
+
+```
+Message downloads   (low)       the "still fetching" spinner
+Download failures   (default)   the one that replaces it when the app gives up
+```
+
+- Both ids are the ones earlier builds already created (`mms_download`,
+  `mms_download_failed`), so an install that quieted one keeps that choice
+  instead of getting it back at full importance under a second entry.
+- `NotificationHelper.ensureDownloadChannels` creates them with the message
+  categories at launch, not on the first notice: a download that has not happened
+  yet is exactly when the switch could not be found.
+- Names and descriptions come from resources (`notification_channel_mms_
+  download_*`, all 13 locales) instead of the hardcoded English they carried, so
+  the entry reads like the other categories.
+- The notice takes its channel ids from `NotificationChannels`, one owner for the
+  poster, the settings list and Diagnostics.
+
+Tests: `NotificationChannelWiringTest` pins the ids, the launch creation and the
+shared mapping (17 tests); `TranslationParityTest` covers the four new keys.
+`test-mms-download-channel.sh` (9 checks) asserts both channels exist after a
+cold start with nothing pending, are titled for the user, and that the spinner
+and the failure notice post on different categories. Fresh install of the old
+build: 0 download channels at launch (red); new build: both, named.
+
 ## The MMS report says what happened, in words (2026-12-06)
 
 #613's author read `result code 4, http status 504` and had to guess what it
