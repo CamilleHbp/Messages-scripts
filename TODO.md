@@ -1,5 +1,30 @@
 # TODO
 
+## Bulk delete called an erased batch a Trash move (#610, 2026-12-06)
+
+Reported: selecting several conversations and deleting moved them to Trash even
+with Permanent delete on, while deleting them one at a time erased them. The
+batch was being erased either way — `vm.deleteConversation` has always followed
+the setting — but `trashSelection()` then said "N conversations moved to trash"
+and offered an Undo that called `restoreFromTrash` on rows that no longer
+existed. Verified on the 1.0.34 release build: three chats selected and deleted,
+Trash → Conversations empty, Undo restored nothing, while a single delete asked
+"Delete permanently?" first.
+
+`BulkDelete.undoable()` now holds that decision once. The redesigned list shows
+"%d conversations deleted" through a new `showNotice` (same single snackbar, no
+action button) when the batch was erased, and keeps the Trash wording plus a
+working Undo otherwise. The legacy list mirrors it. `convo_deleted_count` is in
+all 14 values directories. The stale "bulk delete is always recoverable" comment
+is gone.
+
+Tests: `BulkDeleteTest` (the decision) and `BulkDeleteWiringTest` (both lists
+still ask it and still name both outcomes) in `testDebugUnitTest`, green
+1857/0. `test-610-bulk-delete-permanent.sh` seeds two chats per pass, deletes
+them together and reads the bar: red on the pre-fix build **12/2** (bar says
+"moved to trash", Undo offered), green after **14/0**. The Trash half of the
+script (Undo really restores) was green before and after.
+
 ## A chat's toolbar showed a placeholder before the conversation (2026-12-05)
 
 Reported: opening a group showed a blue silhouette and no title for a moment,
