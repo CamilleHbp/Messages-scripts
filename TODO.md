@@ -82,6 +82,40 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## A group of two lost the address tie to nothing (2026-12-07)
+
+Reopened on #524: "keep being notified about old group conversation when a
+person from that group sends a text to me individually… with one contact only".
+
+That last phrase is the bug. A group you start from a 1:1 carries the contact's
+address, so two rows answer to the same number, and the tie-break was the
+recipient count: a 1:1 has one recipient, a group has more, so the 1:1 won. A
+group of **two** — you and that one person — also has one recipient row, so the
+count tied and `c.id ASC` decided, which is the older row: the group. The text
+was filed into the group and notified on it.
+
+Reproduced on `emulator-5558` before the fix (group=92, private=93):
+
+```
+recipients: group=1 private=1
+where the message landed: 92
+group(92): 1 notification record, private(93): 0
+```
+
+- `ROW_FOR_ADDRESS_ORDER` is now one value, shared by the two queries that pick
+  a row: single recipient first, then the row with **no group title**, then age.
+  The second key is the one that breaks the tie a group of two creates.
+- Filing (`getOrCreateConversationBlocking`) and lookup
+  (`conversationIdForAddressBlocking`) use it, so the message and the
+  notification cannot disagree — the split that made the first report look like
+  two bugs.
+
+Tests: `NotificationConversationLookupTest` (5) pins the tie rule and that both
+queries share it; `GroupStartsEmptyTest` and `NewChatSkipsGroupTest` anchors
+follow the ordering moving into one value.
+`test-notification-shared-address.sh` gained the group-of-two scenario: red on
+the previous build **9/14**, green after **14/0**.
+
 ## Drafts and the SIM indicator are switchable in the new UI (2026-12-07)
 
 Both settings were still read at runtime — the conversation list used

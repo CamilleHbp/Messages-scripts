@@ -136,5 +136,77 @@ sql "DELETE FROM messages WHERE conversation_id IN ($GRP,$PRIV);" >/dev/null
 sql "DELETE FROM conversation_recipients WHERE conversation_id=$GRP;" >/dev/null
 sql "DELETE FROM conversations WHERE id IN ($GRP,$PRIV);" >/dev/null
 
+# ---- the same shape, with a group of only two people -----------------------
+# You plus one person is a group of two, and its recipient count is 1 exactly
+# like a private chat's. The count could not separate them, so age decided and
+# the older row is the group: that contact's texts were filed into the group and
+# notified on it (#524 follow-up: group=92 private=93). Reported as "still
+# happening with one contact only".
+
+info "A group with one other member must still lose to the private chat"
+MARK2="sh1$(date +%s)$$"
+C="+1555846${MARK2: -3}"
+TITLE2="Pair $MARK2"
+
+sql "INSERT INTO conversations(address,name,snippet,timestamp,unread_count,group_title)
+     VALUES('$C','$TITLE2','${MARK2}old',$((NOW - 6000)),0,'$TITLE2');" >/dev/null
+GRP2=$(sql "SELECT id FROM conversations WHERE group_title='$TITLE2';" | num)
+# one recipient row, the reported "group of one other member"
+sql "INSERT OR IGNORE INTO conversation_recipients(conversation_id,address) VALUES($GRP2,'$C');" >/dev/null
+sql "INSERT INTO messages(conversation_id,body,timestamp,is_me,status)
+     VALUES($GRP2,'${MARK2}old',$((NOW - 6000)),0,'received');" >/dev/null
+sql "INSERT INTO conversations(address,name,snippet,timestamp,unread_count)
+     VALUES('$C','$C','${MARK2}old',$((NOW - 5000)),0);" >/dev/null
+PRIV2=$(sql "SELECT id FROM conversations WHERE address='$C' AND group_title='';" | num)
+sql "INSERT OR IGNORE INTO conversation_recipients(conversation_id,address) VALUES($PRIV2,'$C');" >/dev/null
+
+if [ -z "$GRP2" ] || [ -z "$PRIV2" ]; then
+    fail "could not seed the group of two (group=$GRP2 private=$PRIV2)"
+else
+    [ "$GRP2" -lt "$PRIV2" ] \
+        && pass "group of two ($GRP2) is the older row, private chat is $PRIV2" \
+        || fail "seed order is wrong: group=$GRP2 private=$PRIV2"
+    GRP2_COUNT=$(sql "SELECT count(*) FROM conversation_recipients WHERE conversation_id=$GRP2;" | num)
+    PRIV2_COUNT=$(sql "SELECT count(*) FROM conversation_recipients WHERE conversation_id=$PRIV2;" | num)
+    [ "$GRP2_COUNT" = "1" ] && [ "$PRIV2_COUNT" = "1" ] \
+        && pass "both rows have one recipient, so the count cannot break the tie" \
+        || fail "seed is wrong: group has $GRP2_COUNT recipient(s), private has $PRIV2_COUNT"
+
+    cancel_id "$GRP2"
+    cancel_id "$PRIV2"
+    sent2=0
+    for try in 1 2 3; do
+        adb_ emu sms send "$C" "${MARK2}priv" >/dev/null 2>&1
+        for _ in $(seq 1 20); do
+            if [ "$(sql "SELECT count(*) FROM messages WHERE conversation_id=$PRIV2 AND body='${MARK2}priv';" | num)" = "1" ]; then
+                sent2=1; break 2
+            fi
+            sleep 1
+        done
+    done
+    [ "$sent2" = "1" ] \
+        && pass "the message was filed into the private chat ($PRIV2)" \
+        || fail "the message did not land in the private chat"
+    [ "$(sql "SELECT count(*) FROM messages WHERE conversation_id=$GRP2 AND body='${MARK2}priv';" | num)" = "0" ] \
+        && pass "the group of two did not receive it" \
+        || fail "the message was filed into the group of two as well"
+
+    record_exists "$PRIV2" \
+        && pass "a notification exists under the private chat's id" \
+        || fail "no notification record with id=$PRIV2"
+    blk_has "$PRIV2" "${MARK2}priv" \
+        && pass "it carries the new message" \
+        || fail "the private chat's record does not carry ${MARK2}priv"
+    record_exists "$GRP2" \
+        && fail "a notification exists under the group of two ($GRP2)" \
+        || pass "no notification under the group of two"
+
+    cancel_id "$GRP2"
+    cancel_id "$PRIV2"
+    sql "DELETE FROM messages WHERE conversation_id IN ($GRP2,$PRIV2);" >/dev/null
+    sql "DELETE FROM conversation_recipients WHERE conversation_id IN ($GRP2,$PRIV2);" >/dev/null
+    sql "DELETE FROM conversations WHERE id IN ($GRP2,$PRIV2);" >/dev/null
+fi
+
 printf '\n=== RESULTS: %s passed, %s failed ===\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
