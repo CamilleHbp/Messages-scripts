@@ -1,5 +1,30 @@
 # TODO
 
+## Tapping a message blanked the chat (2026-12-07)
+
+Reported: tap a bubble to see its time and SIM, and the whole chat goes blank for
+a moment, then comes back — every tap.
+
+The reveal adds a line under the bubble, so that row's height changes. The chat's
+follow-the-bottom effect reads "the newest row is not fully on screen" as "the
+user scrolled up" and answers with `scrollToItem(Int.MAX_VALUE)`, which is clamped
+to the rows laid out so far: the list jumps through unlaid rows and the screen
+reads as blank until layout catches up. Nothing was reloading; the list was
+teleporting.
+
+Two fixes are on two branches so they can be compared on a phone:
+
+- `fix/reveal-snap` — the reveal records when it happened and
+  `ChatScrollFollow.mayFollowBottom` holds the follow back for 700 ms. The line
+  still appears under the bubble; the list simply does not chase it.
+- `feat/reveal-in-bubble` — the meta is drawn *inside* the bubble as a chip when
+  an older message is revealed, so the row never changes height and nothing has
+  to be held back. The newest message keeps its line below, as before.
+
+`test-chat-reveal-no-jump.sh` seeds twelve messages, scrolls up, taps one, and
+asserts the tapped message did not move and a time appeared. It measures the
+jump rather than a frame, so it fails on the old build and passes on either fix.
+
 ## Attach tray: two dead-looking tiles, typed pickers, and a location dialog that finds you (2026-12-07)
 
 **Video and Contact looked uncoloured.** The tray cycled `primary`, `tertiary`
