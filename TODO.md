@@ -1,5 +1,26 @@
 # TODO
 
+## The Call icon moved when the Contact label appeared (2026-12-07)
+
+Reported: on the conversation-details page the Call icon slid left the moment
+the "Contact" label appeared under the second action. Each `DetailActionButton`
+was content-sized inside a centred row, and the label can be wider than the
+48dp icon ("Contact" is 60dp at font scale 1.5), so every label change
+re-centred the pair: "Contact" vs "Info" for a saved contact, a late label, or
+just another locale.
+
+`DetailActionButton`'s column is now pinned to the icon's 48dp, and the label is
+measured unbounded (`wrapContentWidth(..., unbounded = true)`) so it is painted,
+centred, around the icon without reporting its width back. The icons no longer
+depend on the label.
+
+Tests: `ContactActionRowTest` (fixed column width + unbounded label) in
+`testDebugUnitTest`, green 1951/0. `test-contact-action-row-stability.sh` seeds
+an unsaved number, sets font scale 1.5, opens details and reads the icon and
+clickable-slot bounds from a uiautomator dump (no screenshots): red on the
+pre-fix build **2/2** (pair off-centre by 9px, slots 126/165px), green after
+**4/0**. The script restores the font scale it changed.
+
 ## The contact page promised "Contact" then said "Info" (2026-12-07)
 
 Reported twice from one page opened on a chat's header.
