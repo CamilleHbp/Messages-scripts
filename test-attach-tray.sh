@@ -38,7 +38,9 @@ LOCATION=$(res_string chat_media_location)
 CONTACT=$(res_string chat_media_contact)
 # The dialog asks for the link before it sends anything, and its "Use my
 # location" button exists only there - a marker the composer never shows.
-LOC_PROMPT=$(res_string location_use_mine)
+# The dialog's own title, which exists nowhere else. It used to point at
+# "Use my location", the button the old paste-a-link dialog offered.
+LOC_PROMPT=$(res_string chat_location_title)
 
 # Every wait polls a condition 20 times a second instead of sleeping a fixed
 # few seconds per step: the whole run is dominated by `uiautomator dump`
@@ -173,6 +175,30 @@ wait_kb up >/dev/null
 # `input text` splits on a real space; %s is how it types one.
 adb_ shell input text "${DRAFT// /%s}" >/dev/null 2>&1
 if wait_kb up; then ok "typing brings the keyboard up"; else bad "no keyboard while typing"; fi
+# Every tile carries one of the scheme's two chromatic accents. The cycle used
+# to include `secondary`, the muted role, so Video and Contact came out looking
+# uncoloured; the trace is the only way to read a colour back as text.
+TINTS=$(adb_ logcat -d 2>/dev/null | grep "AttachTrayTint" | grep -c "accent=primary\|accent=tertiary" || true)
+DULL=$(adb_ logcat -d 2>/dev/null | grep "AttachTrayTint" | grep -c "accent=secondary" || true)
+if [ "${TINTS:-0}" -ge 6 ]; then
+    ok "every tile reports a chromatic accent ($TINTS lines)"
+else
+    bad "the tray reported ${TINTS:-0} accent lines, expected six"
+fi
+if [ "${DULL:-0}" -eq 0 ]; then
+    ok "no tile falls back to the muted secondary role"
+else
+    bad "$DULL tile(s) use the muted secondary role and look uncoloured"
+fi
+for tile in "$VIDEO" "$CONTACT"; do
+    if adb_ logcat -d 2>/dev/null | grep "AttachTrayTint" | grep "label=$tile " \
+        | grep -q "accent=primary\|accent=tertiary"; then
+        ok "$tile is tinted like the other tiles"
+    else
+        bad "$tile has no chromatic tint in the trace"
+    fi
+done
+
 if ui_has "$DRAFT"; then ok "the draft is in the field"; else bad "the draft never landed"; fi
 
 # ── tap attach ───────────────────────────────────────────────────────────────

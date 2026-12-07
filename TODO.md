@@ -1,5 +1,37 @@
 # TODO
 
+## Attach tray: two dead-looking tiles, typed pickers, and a location dialog that finds you (2026-12-07)
+
+**Video and Contact looked uncoloured.** The tray cycled `primary`, `tertiary`
+and `secondary` by tile index, and `secondary` is the *muted* role — `#BFC6DC` in
+dark and AMOLED, `#575E71` in light — so the third and sixth tiles always looked
+dead beside the rest. `attachAccent` now alternates only the two chromatic
+accents, and every tile logs which one it got (`AttachTrayTint`) so the colour is
+assertable as text.
+
+**Each tile now promises what it sends.** The pickers were already launched with
+`ImageOnly` / `VideoOnly` / `audio/*`, but nothing checked what came back, and a
+provider is free to ignore the hint. `AttachKind.accepts` filters the returned
+type and says so in a toast; an unreported type is accepted rather than dropped.
+
+**The location dialog acquires a fix instead of asking for a link.** Opening it
+starts a request, shows the coordinates and how accurate they are, and Reload
+asks again while keeping the last fix on screen. Send is dead until there is a
+fix, and closing cancels the request. `LocationFixRules` holds the threshold
+(20 m), the wording and the six-decimal formatting.
+
+The API-29 emulator caught a real bug in that work: `LocationListener`'s other
+callbacks are default methods only from API 30, so a Kotlin implementation that
+listened without them died with `AbstractMethodError` the moment a provider
+changed state. All three are now explicit no-ops.
+
+Tests: `AttachTrayAccentTest` (3), `AttachKindTest` (4), `LocationFixStateTest`
+(6), `LocationDialogWiringTest` (5); `AttachTrayMaterialTest` flipped to assert
+`secondary` is *not* used, and the audio/video/pending-media tests moved to the
+guarded callbacks. `test-location-attach.sh` rewritten for the new dialog (8
+checks, injects the fix with `adb emu geo fix`), and `test-attach-tray.sh` asserts
+the tints from the trace.
+
 ## Bulk delete called an erased batch a Trash move (#610, 2026-12-06)
 
 Reported: selecting several conversations and deleting moved them to Trash even
