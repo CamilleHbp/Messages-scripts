@@ -1,5 +1,25 @@
 # TODO
 
+## The contact page promised "Contact" then said "Info" (2026-12-07)
+
+Reported twice from one page opened on a chat's header.
+
+**The action flickered.** A saved contact's button read "Contact" — the *add*
+action — until the Contacts lookup answered, then switched to "Info". The slot
+is now held disabled while the lookup runs, so the label is the right one from
+the first frame.
+
+**An alphanumeric sender got an initial.** The page fed its own title (the
+formatted address) to the avatar as a name, so "VK-HDFC-T" took the initial "V"
+while the list and the chat header, which use the conversation's name, drew the
+silhouette. The avatar now takes the conversation's name, exactly as those two
+do.
+
+Tests: `ContactDetailsAvatarTest` (3) pins the spec for the sender id and the
+two call sites; `test-contact-details-actions.sh` seeds a saved contact and an
+alphanumeric provider SMS, opens both pages, and asserts the label never says
+"Contact" for a saved contact and that the alphanumeric page paints no initial.
+
 ## Tapping a message blanked the chat (2026-12-07)
 
 Reported: tap a bubble to see its time and SIM, and the whole chat goes blank for
