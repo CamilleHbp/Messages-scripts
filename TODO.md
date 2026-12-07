@@ -1,5 +1,30 @@
 # TODO
 
+## #613: the failure notice came back after it was dismissed (2026-12-08)
+
+Reported on the give-up build: the "Couldn't download message" notice stopped
+the endless spinner, but swiping it away did not end it — a late or repeated
+carrier result ran `MmsDownloader.giveUp()` again and re-posted the notice, and
+a retry that was already scheduled could do the same. Nothing recorded the
+dismissal, unlike the conversation notifications (`NotificationDismissReceiver`).
+
+- `giveUp()` reports only on the first transition; `MmsDownloadBudget.fail()`
+  now returns whether it closed the row, so a duplicate completion is logged
+  and posts nothing.
+- The failure notice carries a delete intent (`ACTION_DISMISS`) that closes the
+  row and cancels its scheduled in-process retry (`MmsDownloader.dismissed`).
+- A sweep whose provider read failed returns before `prune()`, which used to
+  delete every give-up and hand the message three more attempts.
+- The budget is written with `commit()`, so a process killed right after a
+  give-up cannot come back believing the message was never tried.
+
+Tests: `MmsDownloadDismissTest`, `MmsDownloadBudgetTest.givingUpIsRecordedOnce`
+(green 1953/0) and `scripts/test-613-mms-notice-dismiss.sh`, which drives three
+injected 504s and then a synthetic late completion. Verified honestly: with the
+fix reverted and the APK reinstalled, the script reports **5 passed, 2 failed**
+("the swipe is not recorded", "a late completion brought the dismissed notice
+back"); restored, **7 passed, 0 failed**.
+
 ## The Call icon moved when the Contact label appeared (2026-12-07)
 
 Reported: on the conversation-details page the Call icon slid left the moment
