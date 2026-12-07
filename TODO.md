@@ -25,6 +25,29 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## New conversation: a query with letters no longer searches numbers (2026-12-07)
+
+Reported with a screen recording: typing `t1` in **New conversation** listed Mom,
+Nina, Priya, Rewards and Sarah above the contact it was looking for, while the
+group picker looked fine.
+
+The cause was in `contactMatchesQuery`: the number half of the match used
+`query.filter { it.isDigit() }`, so `t1` was searched as `1` — and nearly every
+phone number contains a 1. A query with letters is now a name search only; a
+digits-only query still searches numbers.
+
+The result list also took the group picker's shape, which was the other half of
+the report: a weighted, padded `LazyColumn` with per-row cards and one shared
+`startChatRowShape`, instead of one card that grew with its contents. The
+`.animateItem()` reorder the report shows as expected is deliberately kept, and a
+test now fails if either list stops animating.
+
+Tests: `ContactMatchQueryTest` (7) covers the mixed-query rule, and
+`NewChatSearchUiTest` (3) pins the weighted list, the shared row shape and the
+animation. `test-new-chat-search.sh` (8 checks) types `t1` and asserts exactly one
+match with no unrelated contacts, then a digits query and a scroll: red on the
+pre-fix build (10 matches, 5 of them unrelated), green after.
+
 ## A long press on the avatar opens a profile sheet (2026-12-07)
 
 The avatar in the list's top bar was the device profile photo or a silhouette,
