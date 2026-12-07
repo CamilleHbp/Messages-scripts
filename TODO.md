@@ -57,6 +57,29 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## The folder is called "Blocked", not "Spam & Blocked" (2026-12-07)
+
+The screen holds blocked conversations and keyword-blocked messages, and every
+string inside it already said "blocked" ("No blocked messages", "Blocked
+conversation deleted", "Keep blocked messages & senders for", and the settings
+subtitle "Blocked conversations are kept here"). The title was the only place
+promising spam: this app has no spam classification, and even "Block & report
+spam" only calls `blockNumber`. Google Messages' folder really has a Spam
+section, which is where the borrowed name came from.
+
+- `conversations_spam_blocked` is now "Blocked" in all 14 resource directories,
+  and `conversations_spam_blocked_empty` is "No blocked conversations".
+- The keys keep their names: renaming them would move 14 files and the parity
+  test for a label, and nothing outside the screen reads them.
+- "Spam" stays the name of the inbox category a user rule can file a thread into
+  (`inbox_category_spam`), which is the app's only real spam concept.
+
+Tests: `BlockedFolderLabelTest` (3) pins the value in every language and that no
+translation still says spam; `ExpressiveUpgradeWiringTest`'s screen-title anchor
+follows the rename. `test-blocked-folder-label.sh` (6 checks) opens Settings,
+taps the row and asserts the folder's title and empty state: red on the previous
+build (4/6), green after.
+
 ## New conversation: a query with letters no longer searches numbers (2026-12-07)
 
 Reported with a screen recording: typing `t1` in **New conversation** listed Mom,
