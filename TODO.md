@@ -57,6 +57,31 @@ them together and reads the bar: red on the pre-fix build **12/2** (bar says
 "moved to trash", Undo offered), green after **14/0**. The Trash half of the
 script (Undo really restores) was green before and after.
 
+## Drafts and the SIM indicator are switchable in the new UI (2026-12-07)
+
+Both settings were still read at runtime — the conversation list used
+`draftsEnabled`, the chat rows used `showSimIndicator` — but only the legacy
+settings could write them. A user who had turned either off in the old tree could
+never turn it back on in the redesigned one.
+
+- Both switches live on **Inbox settings**, beside the other list options:
+  "Drafts" with its subtitle, "SIM indicator" with its description.
+- The Drafts switch was almost decorative: the redesigned list built its
+  `RowSettings` without `draftsEnabled`, so it always used the `true` default and
+  a draft always won the preview. The list now passes the setting,
+  `ConversationPreview.text` takes `draftsShown`, and the row's draft-tinted
+  preview and the home-screen widgets follow it — no switch that changes nothing.
+- `SettingsSearch.NEW_OPTIONS` lists both under the inbox screen, so searching
+  "Drafts" or "SIM indicator" lands where the switch is (before, the two only
+  existed in `LEGACY_OPTIONS`, so the new search found nothing).
+
+Tests: `InboxSettingsOptionsTest` (3) pins both switches, that something reads
+each setting, and that search routes to the inbox screen;
+`ConversationPreviewTest` covers drafts-off falling back to the last message and
+a scheduled message still winning. `test-inbox-settings-options.sh` (6 checks)
+opens Inbox settings, scrolls to both rows, toggles them and reads the stored
+value back through `run-as`: red on the previous build (4/6), green after.
+
 ## The folder is called "Blocked", not "Spam & Blocked" (2026-12-07)
 
 The screen holds blocked conversations and keyword-blocked messages, and every
