@@ -19,7 +19,9 @@ deadline, so it had no way out that did not depend on a callback.
   (`MmsDownloadStatus.shouldReportExhausted`) now closes the row through the same
   once-only `giveUp()`, so an unanswered message ends in the "Couldn't download
   message" notice — with its tap-to-retry — instead of spinners that stop on
-  their own with nothing said.
+  their own with nothing said. The row is only reported once the last request is
+  older than the notice deadline, because a transfer requested a moment ago may
+  still be running.
 - `giveUp()` takes the reason as text, so the trace for a no-callback give-up
   says what actually happened.
 - Debug probe: `--ei mms_download_notice_ms <ms>` shortens the notice timeout,

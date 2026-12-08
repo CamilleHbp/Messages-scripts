@@ -121,7 +121,8 @@ fi
 
 info "A row that used up its attempts is reported instead of spinning forever"
 # retry_ms 0 means the backoff gate does not hold the next sweep back, so each
-# launch records one attempt; nothing completes, which is the state #641 is.
+# launch records one attempt; notice_ms shortens the "is a result still coming"
+# deadline to match the script. Nothing completes, which is the state #641 is.
 reported=0
 for attempt in $(seq 1 6); do
     adb_ shell am force-stop "$PKG" >/dev/null 2>&1
@@ -129,7 +130,8 @@ for attempt in $(seq 1 6); do
     adb_ shell am start -n "$ACT" \
         --ez mms_download_probe true \
         --ei mms_download_probe_row "$PDU_ID" \
-        --ei mms_download_retry_ms 0 >/dev/null 2>&1
+        --ei mms_download_retry_ms 0 \
+        --ei mms_download_notice_ms 1500 >/dev/null 2>&1
     sleep 3
     [ "$(failed_count)" -gt 0 ] && { reported=$attempt; break; }
 done
