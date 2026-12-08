@@ -1,5 +1,40 @@
 # TODO
 
+## #641: the download notice never ended when the transfer never reported (2026-12-08)
+
+Reported on 1.0.34 from F-Droid: "Downloading message" notices kept appearing and
+18 of them were stacked in the shade, none dismissable. The diagnostics pasted in
+the issue show 18 `[download]requested` lines at attempt 1 and no completion at
+all, which is the whole bug: the notice is cancelled by the platform's completion
+intent, and the platform does not always deliver one (a dead Content-Location, or
+a queue the carrier never advances). The notice was `setOngoing(true)` with no
+deadline, so it had no way out that did not depend on a callback.
+
+- The spinner now carries `setTimeoutAfter(TIMEOUT_MS)` (10 minutes) and is no
+  longer ongoing, so it expires on its own and the user can swipe it away.
+- `MmsDownloader.request()` clears the notice whenever it refuses to start a
+  transfer (budget spent, backing off, no location, no destination, an exception
+  from the platform), so no spinner stands for a download that is not running.
+- A sweep that finds a spent budget which was never reported
+  (`MmsDownloadStatus.shouldReportExhausted`) now closes the row through the same
+  once-only `giveUp()`, so an unanswered message ends in the "Couldn't download
+  message" notice — with its tap-to-retry — instead of spinners that stop on
+  their own with nothing said.
+- `giveUp()` takes the reason as text, so the trace for a no-callback give-up
+  says what actually happened.
+- Debug probe: `--ei mms_download_notice_ms <ms>` shortens the notice timeout,
+  and arming with only `--ei mms_download_retry_ms 0` is now accepted so a script
+  can record one attempt per launch without injecting carrier failures.
+
+Tests: `MmsDownloadNoticeTimeoutTest`, `MmsDownloadStatusTest.shouldReportExhausted`
+(JUnit green) and `scripts/test-641-mms-notice-expiry.sh`, which seeds an
+announced MMS pointed at a black hole, shows the notice with a 6 s timeout, and
+asserts it expires without a completion — then relaunches until the attempts run
+out and asserts the failure notice appears with no spinner left. Verified
+honestly: pre-fix APK reinstalled, the script reports **7 passed, 4 failed** (the
+notice is ongoing, survives its timeout, and six launches never report anything);
+restored, **11 passed, 0 failed**.
+
 ## #613: the failure notice came back after it was dismissed (2026-12-08)
 
 Reported on the give-up build: the "Couldn't download message" notice stopped
