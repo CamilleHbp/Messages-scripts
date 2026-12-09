@@ -1,5 +1,10 @@
 # TODO
 
+## Delayed sending while locked (2026-12-09)
+
+- [x] Deliver queued messages when Android turns the screen off.
+- [x] `test-delayed-send-locked.sh` fails on the previous APK and verifies one Android sent callback before waking the screen on the fixed APK.
+
 ## Shared updater installation handoff (2026-11-01)
 
 - [x] Adopt updater 1.0.5: verified downloads and granted install permission proceed directly to Android confirmation.
