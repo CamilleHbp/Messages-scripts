@@ -1,5 +1,10 @@
 # TODO
 
+## Send now during the countdown (2026-12-11)
+
+- [x] Add an accessible Send now button beside Cancel for queued messages.
+- [x] `test-send-button-countdown.sh` verified dispatch before the deadline, draft removal, and exactly one outgoing SMS after the original deadline on Android 37.
+
 ## Delayed sending while locked (2026-12-09)
 
 - [x] Deliver queued messages when Android turns the screen off.

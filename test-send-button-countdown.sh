@@ -35,7 +35,7 @@ PYLAYOUT
         ui_decode
         return 0
     fi
-    return 1
+    dump_ui_uiautomator
 }
 
 dump_ui_retry() {
@@ -73,8 +73,11 @@ TOKEN="countdown$(date +%s)$$"
 NUM="+1555$(date +%s | tail -c 8)"
 PREFS="shared_prefs/messages_settings.xml"
 RUN_DIR=$(mktemp -d "$TMP/countdown.XXXXXX")
+TMP="$RUN_DIR"
 CONV=""
 HAD_PREFS=false
+[[ "$(adb_ shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]] || { fail 'requires an emulator'; exit 1; }
+previous_sms_app=$(adb_ shell cmd role get-role-holders android.app.role.SMS | tr -d '\r')
 
 db() { adb_ shell "run-as $PKG sqlite3 databases/messages.db \"$1\"" | tr -d '\r'; }
 cleanup() {
@@ -89,13 +92,22 @@ cleanup() {
     else
         adb_ shell "run-as $PKG rm -f $PREFS" >/dev/null 2>&1 || true
     fi
+    if [[ -z "$previous_sms_app" ]]; then
+        adb_ shell cmd role remove-role-holder android.app.role.SMS "$PKG" >/dev/null
+    elif [[ "$previous_sms_app" != "$PKG" ]]; then
+        adb_ shell cmd role add-role-holder android.app.role.SMS "$previous_sms_app" >/dev/null
+    fi
 }
 trap cleanup EXIT
 
 adb_ shell am force-stop "$PKG"
-if adb_ exec-out run-as "$PKG" cat "$PREFS" > "$RUN_DIR/settings.backup.xml" 2>/dev/null; then HAD_PREFS=true; fi
+if adb_ shell run-as "$PKG" test -f "$PREFS"; then
+    adb_ exec-out run-as "$PKG" cat "$PREFS" > "$RUN_DIR/settings.backup.xml"
+    HAD_PREFS=true
+fi
 adb_ shell cmd role add-role-holder android.app.role.SMS "$PKG" >/dev/null
 bash "$(dirname "$0")/grant-permissions.sh" >/dev/null
+adb_ shell run-as "$PKG" mkdir -p shared_prefs
 
 set_delay() {
     adb_ shell am force-stop "$PKG"
@@ -113,6 +125,11 @@ PY
 }
 
 set_delay 30
+adb_ shell am start -W -n "$ACT" >/dev/null
+for attempt in {1..10}; do
+    if db 'SELECT count(*) FROM conversations;' >/dev/null 2>&1; then break; fi
+    sleep 1
+done
 NOW_MS=$(( $(date +%s) * 1000 ))
 CONV=$(db "INSERT INTO conversations (address,name,snippet,timestamp,archived,deleted_at,pinned) VALUES ('$NUM','Countdown test','$TOKEN',$NOW_MS,0,0,0); SELECT last_insert_rowid();" | tail -1)
 [ -n "$CONV" ] || { fail 'could not seed conversation'; exit 1; }
@@ -154,6 +171,26 @@ assert not any(n.get('text','').startswith('Sending in ') for n in nodes), 'top 
 PY
 }
 
+db "UPDATE conversations SET composer='',draft='$TOKEN immediate' WHERE id=$CONV;" >/dev/null
+open_chat "$TOKEN immediate"
+if grep -q 'content-desc="Send now"' "$TMP/ui.xml"; then fail 'Send now appeared before queuing'; fi
+tap_retry Send
+deadline=$(db "SELECT json_extract(composer,'$.deadline') FROM conversations WHERE id=$CONV;")
+[[ "$deadline" =~ ^[1-9][0-9]+$ ]] || { fail 'missing countdown deadline'; exit 1; }
+tap_retry 'Send now' || { fail 'no Send now button during countdown'; exit 1; }
+for attempt in {1..10}; do
+    sent=$(db "SELECT timestamp FROM messages WHERE body='$TOKEN immediate' AND is_me=1;")
+    [[ -n "$sent" ]] && break
+    sleep 0.3
+done
+if [[ "$sent" =~ ^[0-9]+$ ]] && (( sent < deadline )); then pass 'Send now dispatched before the deadline'; else fail 'Send now did not send early'; fi
+if [[ "$(db "SELECT COUNT(*) FROM conversations WHERE id=$CONV AND draft='' AND composer='';")" = 1 ]]; then pass 'Send now cleared the queued draft'; else fail 'queued draft remained after sending'; fi
+now=$(adb_ shell date +%s | tr -d '\r')
+remaining=$((deadline / 1000 - now + 2))
+if (( remaining > 0 )); then sleep "$remaining"; fi
+if [[ "$(db "SELECT COUNT(*) FROM messages WHERE body='$TOKEN immediate' AND is_me=1;")" = 1 ]]; then pass 'original alarm did not duplicate the SMS'; else fail 'expected exactly one outgoing SMS after expiry'; fi
+
+set_delay 30
 db "UPDATE conversations SET composer='',draft='$TOKEN cancel' WHERE id=$CONV;" >/dev/null
 open_chat "$TOKEN cancel"
 tap_retry Send
@@ -188,7 +225,7 @@ assert not any(n.get('content-desc') == 'Cancel' for n in nodes)
 PYEDIT
 then pass 'editing cancels countdown and retains edited draft'; else fail 'editing must cancel without losing text'; fi
 sleep 31
-if [ "$(db "SELECT COUNT(*) FROM messages WHERE conversation_id=$CONV AND is_me=1;")" = 0 ]; then pass 'cancelled countdown never sends later'; else fail 'cancelled countdown sent after deadline'; fi
+if [ "$(db "SELECT COUNT(*) FROM messages WHERE conversation_id=$CONV AND is_me=1 AND body<>'$TOKEN immediate';")" = 0 ]; then pass 'cancelled countdown never sends later'; else fail 'cancelled countdown sent after deadline'; fi
 
 set_delay 3
 db "UPDATE conversations SET composer='',draft='$TOKEN auto' WHERE id=$CONV;" >/dev/null
