@@ -1,5 +1,10 @@
 # TODO
 
+## Simple characters for SMS (2026-12-11)
+
+- [x] Replace the composer prompt with the opt-in Use simple characters switch in Advanced settings.
+- [x] `test-shorten-sms.sh` rejected the previous prompt. All four checks passed on Android 37, including an unchanged two-part SMS and reductions from two parts to one and three parts to two.
+
 ## Chat delivery status icons (2026-12-11)
 
 - [x] Replace the sending, awaiting-report, and delivered labels with accessible icons before the timestamp.
