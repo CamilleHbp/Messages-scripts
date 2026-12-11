@@ -1,5 +1,9 @@
 # TODO
 
+## Simple SMS characters
+
+- [x] Add an emulator regression for the default and opt-in SMS part counts and outgoing message bodies.
+
 ## #641: the download notice never ended when the transfer never reported (2026-12-08)
 
 Reported on 1.0.34 from F-Droid: "Downloading message" notices kept appearing and
