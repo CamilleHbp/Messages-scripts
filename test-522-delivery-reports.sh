@@ -106,8 +106,8 @@ adb_ emu sms send "$NUM" "delivery seed" >/dev/null 2>&1
 sleep 4
 seed_delivered
 open_chat
-if wait_layout_has "• Delivered" 4; then
-    ok "the delivered bubble reads '… • Delivered'"
+if wait_for_text "content-desc=\"$(res_string status_delivered)\"" 4; then
+    ok "the delivered bubble exposes its status icon"
 else
     bad "a delivered row does not show 'Delivered' with the switch on"
 fi
@@ -120,7 +120,7 @@ if wait_layout_has "• SMS" 4; then
 else
     bad "the bubble does not fall back to the message kind with the switch off"
 fi
-if wait_layout_has "• Delivered" 2; then
+if wait_for_text "content-desc=\"$(res_string status_delivered)\"" 2; then
     bad "the bubble still says Delivered with the switch off"
 else
     ok "no 'Delivered' claim while the switch is off"

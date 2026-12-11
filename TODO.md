@@ -1,5 +1,9 @@
 # TODO
 
+## Outgoing status icons
+
+- [x] Verify that the sending clock and delivered checks precede the timestamp and retain accessible labels.
+
 ## #641: the download notice never ended when the transfer never reported (2026-12-08)
 
 Reported on 1.0.34 from F-Droid: "Downloading message" notices kept appearing and
