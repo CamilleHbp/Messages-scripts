@@ -1,5 +1,10 @@
 # TODO
 
+## Chat delivery status icons (2026-12-11)
+
+- [x] Replace the sending, awaiting-report, and delivered labels with accessible icons before the timestamp.
+- [x] `test-delivery-report-labels.sh` rejected the previous text footer. All 10 checks passed on Android 37 in redesigned and legacy chats, including the SMS fallback with delivery reports off.
+
 ## Send now during the countdown (2026-12-11)
 
 - [x] Add an accessible Send now button beside Cancel for queued messages.
