@@ -36,6 +36,10 @@ phase() {
 XML
     if ! $created; then
         adb_ shell am start -W -n "$ACT" >/dev/null
+        for _ in {1..30}; do
+            if [[ "$(db "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='conversations';" 2>/dev/null)" = 1 ]]; then break; fi
+            sleep 1
+        done
         [[ "$(db "SELECT count(*) FROM conversations WHERE address='$number';")" = 0 ]] || fail "test number already used"
         created=true
     fi
