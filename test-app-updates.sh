@@ -13,6 +13,7 @@ done
 grep -Eq 'Check for updates|Vérifier les mises à jour' "$TMP/ui.xml"
 grep -Eq 'Installed version:|Version installée :' "$TMP/ui.xml"
 version=$(adb_ shell dumpsys package "$PKG" | sed -n 's/.*versionName=//p' | head -1 | tr -d '\r')
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "[FAIL] Expected X.Y.Z, got $version"; exit 1; }
 grep -Fq "$version" "$TMP/ui.xml"
 point=$(python3 - "$TMP/ui.xml" <<'PY'
 import sys,re,xml.etree.ElementTree as ET
