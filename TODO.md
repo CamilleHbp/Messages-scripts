@@ -1,5 +1,9 @@
 # TODO
 
+## Android release numbering (2026-12-29)
+
+- [x] Verify that the app and both release workflows derive version codes from the public version. Covered by VersionNameTest and test-rc-release.sh.
+
 ## Simple characters for SMS (2026-12-11)
 
 - [x] Replace the composer prompt with the opt-in Use simple characters switch in Advanced settings.
@@ -2372,3 +2376,11 @@ subscription, invalidated on resume so a SIM swap is picked up.
 - [x] Merge and export blocked numbers.
 - [x] Optionally return archived chats to the inbox on an incoming reply.
 - [x] Offer MMS for multipart one-to-one texts and display the transport before sending.
+
+## Keyboard and unread inbox shortcut (2026-12-21)
+
+- [x] Reproduce hidden latest message after the chat settles, verify it stays visible with the keyboard open, and return to the newest threads without clearing unread counts (test-inbox-keyboard.sh).
+
+- [x] Verify floating unread bubble below the toolbar on the right, with normal and enlarged text in light and dark themes (test-inbox-keyboard.sh).
+
+- [x] Verify three-part public version in Settings after upgrading from build 64 to 1.0.31 (65) with test-app-updates.sh.

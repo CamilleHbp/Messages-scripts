@@ -65,7 +65,16 @@ fi
 # The exact condition that made this dangerous: versionName still on the
 # shipped version while an RC tag is cut for the next one.
 NAME=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' "$BG" | head -1)
-CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' "$BG" | head -1)
+CODE=$(bash "$PROJECT_DIR/.github/android-version-code.sh" "$NAME") || fail "invalid public version $NAME"
+if [ "$(bash "$PROJECT_DIR/.github/android-version-code.sh" 1.0.32)" = 1000032 ] &&
+   [ "$(bash "$PROJECT_DIR/.github/android-version-code.sh" 12.12.122)" = 12012122 ] &&
+   ! bash "$PROJECT_DIR/.github/android-version-code.sh" 1.0.1000 >/dev/null &&
+   grep -q 'androidVersionCode(requireNotNull(versionName))' "$BG" &&
+   grep -q 'android-version-code.sh' "$RC" && grep -q 'android-version-code.sh' "$REL"; then
+    pass "build and release workflows derive version codes from the public version"
+else
+    fail "version code derivation"
+fi
 # Only shipped releases count. git's tag glob is not anchored at the end, so
 # v1.1.0-rc1 matches v[0-9]*.[0-9]*.[0-9]* and sorts above v1.0.27 - which would
 # make the guard look unnecessary when it is exactly what is needed.
